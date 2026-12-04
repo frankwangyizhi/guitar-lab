@@ -60,7 +60,7 @@ export function LessonPage() {
       <section className="page lesson-main">
         <p className="muted lesson-kicker">第 {lesson.id} 课 · {lesson.summary}</p>
         <h1>{lesson.title}</h1>
-        <nav className="step-tabs" aria-label="本课步骤">
+        <nav className="pill-tabs step-tabs" aria-label="本课步骤">
           {tabs.map((a) => (
             <Link key={a} to={lessonPath(lesson.id, a)} className={a === at ? 'is-active' : ''}>
               {tabLabel(a)}

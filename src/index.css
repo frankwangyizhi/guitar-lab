@@ -90,6 +90,28 @@ button.link {
   padding: 12px;
 }
 .muted { color: var(--text-dim); }
+/* 一排圆角标签：课程步骤、工具页切换 */
+.pill-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 16px;
+}
+.pill-tabs a {
+  padding: 3px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-dim);
+  text-decoration: none;
+  font-size: 14px;
+}
+.pill-tabs a:hover { color: var(--text); border-color: var(--accent); }
+.pill-tabs a.is-active,
+.pill-tabs a.active {
+  color: #1c1a17;
+  background: var(--accent);
+  border-color: var(--accent);
+}
 .error { color: var(--bad); }
 code {
   background: var(--surface);

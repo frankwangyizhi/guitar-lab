@@ -33,26 +33,7 @@
 .lesson-nav__done { margin-left: auto; color: var(--ok); }
 
 .lesson-kicker { margin: 0; font-size: 14px; }
-.step-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 4px 0 16px;
-}
-.step-tabs a {
-  padding: 3px 12px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  color: var(--text-dim);
-  text-decoration: none;
-  font-size: 14px;
-}
-.step-tabs a:hover { color: var(--text); border-color: var(--accent); }
-.step-tabs a.is-active {
-  color: #1c1a17;
-  background: var(--accent);
-  border-color: var(--accent);
-}
+.pill-tabs.step-tabs { margin-top: 4px; }
 
 .rich-text p { margin: 0 0 10px; max-width: 72ch; }
 .rich-text strong { color: var(--accent); font-weight: 600; }

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { playNote, strum } from '../audio/engine';
 import { Fretboard } from '../components/Fretboard/Fretboard';
 import { LabelModeToggle } from '../components/LabelModeToggle/LabelModeToggle';
+import { ToolTabs } from '../components/ToolTabs/ToolTabs';
 import { chordToneMarks, voicingMarks } from '../marks';
 import { chordInfo } from '../theory/chords';
 import { intervalLabel, prettyNote } from '../theory/notes';
@@ -31,6 +32,7 @@ export function ChordToolPage() {
 
   return (
     <section className="page">
+      <ToolTabs />
       <h1>查和弦</h1>
       <div className="toolbar">
         <input

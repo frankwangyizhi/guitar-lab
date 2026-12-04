@@ -1,5 +1,6 @@
 import { Navigate, NavLink, Route, Routes } from 'react-router';
 import { ChordToolPage } from './pages/ChordToolPage';
+import { KeyToolPage } from './pages/KeyToolPage';
 import { LessonPage } from './pages/LessonPage';
 
 export function App() {
@@ -9,7 +10,7 @@ export function App() {
         <span className="brand">Guitar Lab</span>
         <nav>
           <NavLink to="/learn">课程</NavLink>
-          <NavLink to="/tools/chord">工具</NavLink>
+          <NavLink to="/tools">工具</NavLink>
         </nav>
       </header>
       <main className="app-main">
@@ -19,6 +20,7 @@ export function App() {
           <Route path="/learn/:lessonId/:step?" element={<LessonPage />} />
           <Route path="/tools" element={<Navigate to="/tools/chord" replace />} />
           <Route path="/tools/chord" element={<ChordToolPage />} />
+          <Route path="/tools/key" element={<KeyToolPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

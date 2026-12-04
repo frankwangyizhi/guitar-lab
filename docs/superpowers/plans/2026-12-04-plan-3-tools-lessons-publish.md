@@ -1045,10 +1045,10 @@ export function ToolTabs() {
 }
 ```
 
-`src/pages/LessonPage.css`：删掉 `.step-tabs`、`.step-tabs a`、`.step-tabs a:hover`、`.step-tabs a.is-active` 这四段规则（第 37–55 行），换成一行：
+`src/pages/LessonPage.css`：删掉 `.step-tabs`、`.step-tabs a`、`.step-tabs a:hover`、`.step-tabs a.is-active` 这四段规则（第 37–55 行），换成一行（写两个类名：`index.css` 在组件 CSS 之后加载，只写 `.step-tabs` 会被 `.pill-tabs` 的 margin 盖掉）：
 
 ```css
-.step-tabs { margin-top: 4px; }
+.pill-tabs.step-tabs { margin-top: 4px; }
 ```
 
 `src/pages/LessonPage.tsx`：
