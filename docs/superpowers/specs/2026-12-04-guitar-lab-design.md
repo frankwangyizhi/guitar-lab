@@ -1,7 +1,7 @@
 # Guitar Lab 设计文档
 
 - 日期：2026-12-04
-- 状态：计划 1（地基、查和弦）、计划 2（课程框架、原第 0–3 课）、计划 3（查调、和弦进行、原第 4–6 课、手机布局、发布）、计划 4（工具页改成点选）、计划 5（第 3 课和弦类型）已完成
+- 状态：计划 1（地基、查和弦）、计划 2（课程框架、原第 0–3 课）、计划 3（查调、和弦进行、原第 4–6 课、手机布局、发布）、计划 4（工具页改成点选）、计划 5（第 3 课和弦类型）、计划 6（中英切换）已完成
 - 项目目录：`~/guitar-lab/`
 
 ## 1. 目标与用户
@@ -50,7 +50,7 @@ Vite 配置 `base: './'`，保证打包后的资源用相对路径，能直接�
 顶部导航：**课程** / **工具**。三个工具页顶部还有一排「查和弦 / 查调 / 和弦进行」切换。
 
 路由：
-- `#/learn/:lessonId/:step?`：课程页（lessonId 为 0–6；step 是从 1 数起的步骤号，或 `practice` 表示练习；`#/learn` 跳到 `#/learn/0`）
+- `#/learn/:lessonId/:step?`：课程页（lessonId 为 0–7；step 是从 1 数起的步骤号，或 `practice` 表示练习；`#/learn` 跳到 `#/learn/0`）
 - `#/tools/chord`：查和弦
 - `#/tools/key`：查调
 - `#/tools/progression`：和弦进行播放器
@@ -196,17 +196,19 @@ type FretboardProps = {
 课程内容写在 `src/lessons/NN-name.ts`，每个文件导出：
 
 ```ts
+type Text = { zh: string; en: string };   // 给人看的文字都写两种语言，按当前语言取
+
 type Lesson = {
   id: number;
-  title: string;
-  summary: string;                    // 课程页顶部的一句话
+  title: Text;
+  summary: Text;                      // 课程页顶部的一句话
   steps: Step[];
   exercise: ExerciseSpec;
 };
 
 type Step = {
-  title: string;
-  text: string;                       // 讲解：空行分段，段内换行保留，**粗体**
+  title: Text;
+  text: Text;                         // 讲解：空行分段，段内换行保留，**粗体**（两种语言分段一致）
   controls?: ('play' | 'labelMode' | 'key' | 'quality' | 'shape' | 'degree' | 'chordType')[];
   types?: string[];                   // 'chordType' 控件能选的类型（后缀）
   init?: Partial<StepState>;          // 进入这一步时覆盖的控件状态（第 4 课第 3 步固定 G minor）
@@ -218,7 +220,7 @@ type StepView = {
   voicing?: Voicing;
   fretRange?: [number, number];
   sequence?: FretPos[];               // 有值时「播放」按顺序一个个弹，否则扫 voicing
-  caption?: string;                   // 指板上方随控件变化的一行说明
+  caption?: Text;                     // 指板上方随控件变化的一行说明
   progression?: { roman: string; name: string; voicing: Voicing; marks: Mark[] }[];   // 演示一段和弦进行
 };
 
@@ -250,7 +252,7 @@ type StepContext = StepState & { tonic: string; labelMode: 'name' | 'degree' };
 2. **ChoiceQuiz（四选一）**
    - 选完立刻显示对错，再给一句解释（例如「D 大调的 vi 是 Bm：B D F♯，B 到 D 是小三度」）。
 
-每轮 5 题（第 0 课的计时游戏除外）。一轮答对 ≥ 4 题，该课标记为完成。
+每轮 5 题（第 0 课的计时游戏除外）。一轮答对 ≥ 4 题，该课标记为完成。题目、选项、解释都是 `Text`，一次出两种语言，做到一半切换语言不用重新出题。
 
 第 0 课的计时游戏：60 秒内找齐目标音的全部位置才算完成，每个音的最高分记在 `bestScores.findNote`（键为音名）。第 3 课第 1、3、5 题看和弦名选级数公式，第 2、4 题是听辨题（一个和弦）。第 4 课每题显示一个按法（点上不写字），第 1、3、5 题问和弦名，第 2、4 题问指型。
 
@@ -281,7 +283,7 @@ localStorage 键 `guitar-lab:v2`（加第 3 课之前是 `guitar-lab:v1`：读�
 {
   completedLessons: number[];
   bestScores: { findNote: Record<string, number> };   // 键为音名
-  settings: { labelMode: 'name' | 'degree'; lastKey: string };
+  settings: { labelMode: 'name' | 'degree'; lastKey: string; lang: 'zh' | 'en' };   // lang 默认 'zh'
 }
 ```
 
@@ -325,6 +327,7 @@ React 里通过 `ProgressProvider` + `useProgress()` 共享，`update(fn)` 更�
 | 7 | 手机布局 + `npm run build` + 发布 | 手机上能打开并使用 |
 | 8 | 工具页改成点选（计划 4，设计见 `docs/superpowers/specs/2026-12-04-chord-pickers-design.md`） | 查和弦、和弦进行两页不用打字，重新发布 |
 | 9 | 第 3 课和弦类型（计划 5，设计见 `docs/superpowers/specs/2026-12-04-chord-types-lesson-design.md`） | 第 3 课能学完、练完，原进度不丢，重新发布 |
+| 10 | 中英切换（计划 6，设计见 `docs/superpowers/specs/2026-12-04-language-switch-design.md`） | 切到 EN 全站没有汉字，重新发布 |
 
 每一步结束提交一次 git。
 
