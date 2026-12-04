@@ -1,3 +1,4 @@
+import type { Text } from '../i18n/text';
 import { shuffle, type Rng } from './random';
 import type { Question } from './types';
 
@@ -12,9 +13,13 @@ export function passed(results: boolean[]): boolean {
   return results.filter(Boolean).length >= PASS_MARK;
 }
 
+const keyOf = (t: Text) => `${t.zh}\n${t.en}`;
+
 /** 正确答案 + 3 个不重复的干扰项，打乱顺序 */
-export function choiceFrom(rng: Rng, correct: string, distractors: string[]): { options: string[]; answer: number } {
-  const pool = shuffle(rng, [...new Set(distractors)].filter((d) => d !== correct)).slice(0, 3);
+export function choiceFrom(rng: Rng, correct: Text, distractors: Text[]): { options: Text[]; answer: number } {
+  const seen = new Set([keyOf(correct)]);
+  const unique = distractors.filter((d) => !seen.has(keyOf(d)) && seen.add(keyOf(d)));
+  const pool = shuffle(rng, unique).slice(0, 3);
   const options = shuffle(rng, [correct, ...pool]);
   return { options, answer: options.indexOf(correct) };
 }

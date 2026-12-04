@@ -30,7 +30,7 @@ const voicingsFor = (chords: string[]) => nearestChain(chords.map(searchVoicings
 export function ProgressionToolPage() {
   const { progress } = useProgress();
   const mode = progress.settings.labelMode;
-  const { t } = useLang();
+  const { t, tr } = useLang();
   const paletteOptions: SegmentedOption<Palette>[] = [
     { value: 'triads', text: t('三和弦', 'Triads') },
     { value: 'sevenths', text: t('七和弦', 'Sevenths') },
@@ -116,7 +116,7 @@ export function ProgressionToolPage() {
         <span className="picker-label">{t('套路', 'Patterns')}</span>
         <ChordStrip
           label={t('常用套路', 'Common patterns')}
-          chords={PATTERNS.map((p) => ({ name: p.name }))}
+          chords={PATTERNS.map((p) => ({ name: tr(p.name) }))}
           active={patternIndex < 0 ? null : patternIndex}
           onSelect={(i) => edit(PATTERNS[i].romans)}
         />

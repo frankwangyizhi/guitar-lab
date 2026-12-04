@@ -46,7 +46,8 @@ describe('查和弦页的和弦类型', () => {
   };
 
   it('13 种类型，按钮上的字不重复', () => {
-    expect(CHORD_TYPES.map((t) => t.text)).toEqual(['大三', '小三', '5', '7', 'maj7', 'm7', 'sus2', 'sus4', 'add9', 'dim', 'dim7', 'aug', 'm7♭5']);
+    expect(CHORD_TYPES.map((t) => t.text.zh)).toEqual(['大三', '小三', '5', '7', 'maj7', 'm7', 'sus2', 'sus4', 'add9', 'dim', 'dim7', 'aug', 'm7♭5']);
+    expect(CHORD_TYPES.slice(0, 3).map((t) => t.text.en)).toEqual(['major', 'minor', '5']);
   });
 
   it('12 个根音 × 13 种类型拼出来的和弦名都认得，根音对', () => {
@@ -77,8 +78,8 @@ describe('查和弦页的和弦类型', () => {
   });
 
   it('chordTypeOf 按后缀找；找不到就报错', () => {
-    expect(chordTypeOf('sus4').text).toBe('sus4');
-    expect(chordTypeOf('').text).toBe('大三');
+    expect(chordTypeOf('sus4').text.zh).toBe('sus4');
+    expect(chordTypeOf('').text.zh).toBe('大三');
     expect(() => chordTypeOf('xyz')).toThrow();
   });
 

@@ -7,6 +7,7 @@ import type { FretPos, FretRange } from '../theory/fretboard';
 import { diatonicChords } from '../theory/keys';
 import { degreeLabel, pcOf, prettyNote, tonicName } from '../theory/notes';
 import { scaleNotes } from '../theory/scales';
+import { same } from '../i18n/text';
 import { chordVoicing, mustChordInfo, posMark, rootFor, triadKind } from './helpers';
 import type { Lesson, StepContext } from './types';
 
@@ -35,7 +36,7 @@ function scaleRun(key: string, degree: number, count: number): { pos: FretPos; n
 /** 和原来的和弦同根音、性质不同的那个：大三 ↔ 小三，减三 → 小三 */
 function flipQuality(symbol: string): string {
   const info = mustChordInfo(symbol);
-  return prettyNote(triadKind(info) === '大三和弦' ? `${info.tonic}m` : info.tonic);
+  return prettyNote(triadKind(info).en === 'major triad' ? `${info.tonic}m` : info.tonic);
 }
 
 function degreeQuestion(rng: Rng): ChoiceQuestion {
@@ -46,30 +47,49 @@ function degreeQuestion(rng: Rng): ChoiceQuestion {
   const info = mustChordInfo(chord.symbol);
   const name = prettyNote(chord.symbol);
   const near = (k: number) => prettyNote(chords[(d + k + 7) % 7].symbol);
-  const { options, answer } = choiceFrom(rng, name, [flipQuality(chord.symbol), near(1), near(-1), near(2), near(-2)]);
+  const { options, answer } = choiceFrom(
+    rng,
+    same(name),
+    [flipQuality(chord.symbol), near(1), near(-1), near(2), near(-2)].map(same),
+  );
   return {
     kind: 'choice',
-    prompt: `${prettyNote(key)} 大调的第 ${d + 1} 级和弦是什么？`,
+    prompt: {
+      zh: `${prettyNote(key)} 大调的第 ${d + 1} 级和弦是什么？`,
+      en: `What chord is on degree ${d + 1} of ${prettyNote(key)} major?`,
+    },
     options,
     answer,
-    explain: `${prettyNote(key)} 大调的第 ${d + 1} 级是 ${chord.roman}：${info.notes.map(prettyNote).join(' ')}，是${triadKind(info)} ${name}。`,
+    explain: {
+      zh: `${prettyNote(key)} 大调的第 ${d + 1} 级是 ${chord.roman}：${info.notes.map(prettyNote).join(' ')}，是${triadKind(info).zh} ${name}。`,
+      en: `Degree ${d + 1} of ${prettyNote(key)} major is ${chord.roman}: ${info.notes.map(prettyNote).join(' ')}, the ${triadKind(info).en} ${name}.`,
+    },
   };
 }
 
 export const lesson5: Lesson = {
   id: 5,
-  title: '调内和弦',
-  summary: '大调里的七个和弦：I ii iii IV V vi vii°',
+  title: { zh: '调内和弦', en: 'Chords in a key' },
+  summary: { zh: '大调里的七个和弦：I ii iii IV V vi vii°', en: 'The seven chords of a major key: I ii iii IV V vi vii°' },
   steps: [
     {
-      title: '大调音阶',
-      text: `
-        **大调音阶** 就是 do re mi fa sol la si do。从主音出发，相邻两个音隔的半音数永远是 **全 全 半 全 全 全 半**（在一根弦上就是隔 2 2 1 2 2 2 1 品）。
+      title: { zh: '大调音阶', en: 'The major scale' },
+      text: {
+        zh: `
+          **大调音阶** 就是 do re mi fa sol la si do。从主音出发，相邻两个音隔的半音数永远是 **全 全 半 全 全 全 半**（在一根弦上就是隔 2 2 1 2 2 2 1 品）。
 
-        图里把大调音阶排在同一根弦上，间隔一眼就能看出来：只有 **3→4** 和 **7→1** 是半音（紧挨着），其余都隔一品。
+          图里把大调音阶排在同一根弦上，间隔一眼就能看出来：只有 **3→4** 和 **7→1** 是半音（紧挨着），其余都隔一品。
 
-        换个调，七个音名变了，间隔的规律不变。切到「级数」看 1–7，▶ 播放听一遍。
-      `,
+          换个调，七个音名变了，间隔的规律不变。切到「级数」看 1–7，▶ 播放听一遍。
+        `,
+        en: `
+          The **major scale** is do re mi fa sol la ti do. Starting from the tonic, the gaps between neighboring notes are always **whole whole half whole whole whole half** (on one string: 2 2 1 2 2 2 1 frets).
+
+          The diagram lays the major scale out on a single string so you can see the gaps at a glance: only **3→4** and **7→1** are half steps (right next to each other); every other pair has a fret in between.
+
+          Change the key and the seven note names change, but the pattern of gaps doesn't. Switch to Degrees to see 1–7, and ▶ Play to hear it.
+        `,
+      },
       controls: ['key', 'labelMode', 'play'],
       init: { quality: 'major' },
       view: (ctx) => {
@@ -82,19 +102,31 @@ export const lesson5: Lesson = {
           marks,
           sequence: marks.map((m) => m.pos),
           fretRange: FULL,
-          caption: `${prettyNote(key)} 大调：${scaleNotes(key, 'major').map(prettyNote).join(' ')}`,
+          caption: {
+            zh: `${prettyNote(key)} 大调：${scaleNotes(key, 'major').map(prettyNote).join(' ')}`,
+            en: `${prettyNote(key)} major: ${scaleNotes(key, 'major').map(prettyNote).join(' ')}`,
+          },
         };
       },
     },
     {
-      title: '隔一个音取一个',
-      text: `
-        在大调音阶的任意一个音上 **隔一个音取一个**（第 1、3、5 个），就叠出一个三和弦——正是第 2 课的「叠两个三度」。
+      title: { zh: '隔一个音取一个', en: 'Take every other note' },
+      text: {
+        zh: `
+          在大调音阶的任意一个音上 **隔一个音取一个**（第 1、3、5 个），就叠出一个三和弦——正是第 2 课的「叠两个三度」。
 
-        选一个级数，看从它开始的五个音：彩色的三个是取出来的和弦音，灰色是跳过的音。数数品：**根音到三音隔 4 品是大三，隔 3 品是小三**。
+          选一个级数，看从它开始的五个音：彩色的三个是取出来的和弦音，灰色是跳过的音。数数品：**根音到三音隔 4 品是大三，隔 3 品是小三**。
 
-        音阶里半音的位置是固定的，所以每一级叠出来的和弦性质也是固定的，和调无关。
-      `,
+          音阶里半音的位置是固定的，所以每一级叠出来的和弦性质也是固定的，和调无关。
+        `,
+        en: `
+          Start on any note of the major scale and **take every other note** (the 1st, 3rd and 5th) and you've stacked a triad: the same "two 3rds stacked" as in lesson 2.
+
+          Pick a degree and look at the five notes starting there: the three colored ones are the chord tones you take, the gray ones are skipped. Count the frets: **root to 3rd is 4 frets for major, 3 frets for minor**.
+
+          The half steps sit in fixed places in the scale, so the chord built on each degree is always the same kind, whatever the key.
+        `,
+      },
       controls: ['key', 'degree', 'labelMode', 'play'],
       init: { quality: 'major' },
       view: (ctx) => {
@@ -114,19 +146,31 @@ export const lesson5: Lesson = {
           marks,
           sequence: [marks[0].pos, marks[2].pos, marks[4].pos],
           fretRange: FULL,
-          caption: `${prettyNote(key)} 大调的 ${chord.roman} 级：${info.notes.map(prettyNote).join(' ')} → ${prettyNote(chord.symbol)}（${triadKind(info)}）`,
+          caption: {
+            zh: `${prettyNote(key)} 大调的 ${chord.roman} 级：${info.notes.map(prettyNote).join(' ')} → ${prettyNote(chord.symbol)}（${triadKind(info).zh}）`,
+            en: `${chord.roman} in ${prettyNote(key)} major: ${info.notes.map(prettyNote).join(' ')} → ${prettyNote(chord.symbol)} (${triadKind(info).en})`,
+          },
         };
       },
     },
     {
-      title: 'I ii iii IV V vi vii°',
-      text: `
-        七个级数叠出来的和弦，在 **任何大调** 里都是同一个规律：
+      title: same('I ii iii IV V vi vii°'),
+      text: {
+        zh: `
+          七个级数叠出来的和弦，在 **任何大调** 里都是同一个规律：
 
-        **I、IV、V 是大三和弦**，**ii、iii、vi 是小三和弦**，**vii° 是减三和弦**（1 ♭3 ♭5）。级数大写表示大三、小写表示小三，° 表示减三。
+          **I、IV、V 是大三和弦**，**ii、iii、vi 是小三和弦**，**vii° 是减三和弦**（1 ♭3 ♭5）。级数大写表示大三、小写表示小三，° 表示减三。
 
-        所以只要知道调，就能直接说出它的七个和弦。选级数看按法、▶ 播放听一下；减三和弦在这里只弹三根相邻的弦。
-      `,
+          所以只要知道调，就能直接说出它的七个和弦。选级数看按法、▶ 播放听一下；减三和弦在这里只弹三根相邻的弦。
+        `,
+        en: `
+          The chords built on the seven degrees follow the same pattern in **every major key**:
+
+          **I, IV and V are major triads**, **ii, iii and vi are minor triads**, and **vii° is a diminished triad** (1 ♭3 ♭5). Uppercase numerals mean major, lowercase mean minor, and ° means diminished.
+
+          So once you know the key, you can name all seven of its chords. Pick a degree to see the shape and ▶ Play to hear it; here the diminished triad is played on three neighboring strings.
+        `,
+      },
       controls: ['key', 'degree', 'labelMode', 'play'],
       init: { quality: 'major' },
       view: (ctx) => {
@@ -138,14 +182,17 @@ export const lesson5: Lesson = {
           marks: voicingMarks(v, mustChordInfo(chord.symbol), ctx.labelMode),
           voicing: v,
           fretRange: FULL,
-          caption: `${prettyNote(key)} 大调：${chords.map((c) => `${c.roman} ${prettyNote(c.symbol)}`).join('　')}`,
+          caption: {
+            zh: `${prettyNote(key)} 大调：${chords.map((c) => `${c.roman} ${prettyNote(c.symbol)}`).join('　')}`,
+            en: `${prettyNote(key)} major: ${chords.map((c) => `${c.roman} ${prettyNote(c.symbol)}`).join('\u2003')}`,
+          },
         };
       },
     },
   ],
   exercise: {
     kind: 'quiz',
-    intro: '每题问某个大调的第几级和弦是什么，四选一。一轮 5 题，答对 4 题过关。',
+    intro: { zh: '每题问某个大调的第几级和弦是什么，四选一。一轮 5 题，答对 4 题过关。', en: 'Each question asks for the chord on one degree of a major key. Pick one of four. 5 questions a round; get 4 right to pass.' },
     makeQuestion: degreeQuestion,
   },
 };

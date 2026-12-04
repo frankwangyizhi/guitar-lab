@@ -8,7 +8,7 @@ import { useLang } from '../../i18n/useLang';
 
 export function PracticePanel({ lesson }: { lesson: Lesson }) {
   const { progress, update } = useProgress();
-  const { t } = useLang();
+  const { t, tr } = useLang();
   const { id, exercise } = lesson;
   const onFindNoteFinish = useCallback(
     (note: string, score: number, complete: boolean) =>
@@ -19,7 +19,7 @@ export function PracticePanel({ lesson }: { lesson: Lesson }) {
 
   return (
     <>
-      <p>{exercise.intro}</p>
+      <p>{tr(exercise.intro)}</p>
       {progress.completedLessons.includes(id) && <p className="lesson-done">{t('✓ 本课已完成', '✓ Lesson completed')}</p>}
       {exercise.kind === 'findNote' && (
         <FindNoteGame best={progress.bestScores.findNote} onFinish={onFindNoteFinish} />

@@ -1,5 +1,6 @@
 import type { Mark } from '../components/Fretboard/Fretboard';
 import type { ExerciseSpec } from '../exercises/types';
+import type { Text } from '../i18n/text';
 import type { LabelMode } from '../store/progress';
 import type { FretPos, FretRange } from '../theory/fretboard';
 import type { Quality } from '../theory/notes';
@@ -26,15 +27,15 @@ export type StepView = {
   /** 有值时「播放」按顺序一个个弹这些位置；没有就扫 voicing */
   sequence?: FretPos[];
   /** 指板上方的一行说明，随控件变化（例如「G 大调：G A B C D E F♯」） */
-  caption?: string;
+  caption?: Text;
   /** 有值时这一步演示一段和弦进行：「播放」按拍子放整段，指板跟着换；marks / voicing 是第一个和弦的 */
   progression?: ProgressionChord[];
 };
 
 export type Step = {
-  title: string;
+  title: Text;
   /** 讲解：空行分段，段内换行保留，**粗体** */
-  text: string;
+  text: Text;
   controls?: Control[];
   /** 「类型」控件能选的和弦类型（后缀），按显示顺序 */
   types?: readonly string[];
@@ -45,9 +46,9 @@ export type Step = {
 
 export type Lesson = {
   id: number;
-  title: string;
+  title: Text;
   /** 课程页顶部的一句话 */
-  summary: string;
+  summary: Text;
   steps: Step[];
   exercise: ExerciseSpec;
 };

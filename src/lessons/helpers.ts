@@ -1,5 +1,6 @@
 import type { Mark, MarkRole } from '../components/Fretboard/Fretboard';
 import { voicingMarks } from '../marks';
+import type { Text } from '../i18n/text';
 import type { LabelMode } from '../store/progress';
 import { chordInfo, triadSymbol, type ChordInfo } from '../theory/chords';
 import { noteAt, type FretPos } from '../theory/fretboard';
@@ -13,7 +14,7 @@ import { triadShapes } from '../voicings/triads';
 import type { CagedShape, Voicing } from '../voicings/types';
 import type { ProgressionChord } from './types';
 
-export const QUALITY_TEXT: Record<Quality, string> = { major: '大三', minor: '小三' };
+export const QUALITY_TEXT: Record<Quality, Text> = { major: { zh: '大三', en: 'major' }, minor: { zh: '小三', en: 'minor' } };
 
 /** 一个标记点；id 默认按位置取 */
 export function posMark(pos: FretPos, label: string, role: MarkRole, id = `${pos.string}-${pos.fret}`): Mark {
@@ -52,10 +53,10 @@ export function mustChordInfo(symbol: string): ChordInfo {
 
 const isDim = (info: ChordInfo) => info.intervals.includes('5d');
 
-/** 三和弦的中文名 */
-export function triadKind(info: ChordInfo): string {
-  if (isDim(info)) return '减三和弦';
-  return info.intervals.includes('3m') ? '小三和弦' : '大三和弦';
+/** 三和弦的名字 */
+export function triadKind(info: ChordInfo): Text {
+  if (isDim(info)) return { zh: '减三和弦', en: 'diminished triad' };
+  return info.intervals.includes('3m') ? { zh: '小三和弦', en: 'minor triad' } : { zh: '大三和弦', en: 'major triad' };
 }
 
 /** 课程里好按的 CAGED 指型（从低到高）：E、A、D 形都用；C、G 形平移后要四根手指加横按，只用开放把位的 */

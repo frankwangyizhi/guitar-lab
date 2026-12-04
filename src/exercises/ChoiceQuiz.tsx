@@ -13,7 +13,7 @@ const LISTEN_BPM = 120;
 export function ChoiceQuiz({ question: q, onAnswered }: Props) {
   const [chosen, setChosen] = useState<number | null>(null);
   const [audioError, setAudioError] = useState(false);
-  const { t } = useLang();
+  const { t, tr } = useLang();
   const voicing = q.board?.voicing;
   const listen = q.progression;
   // 换题、离开练习时停掉还在播的声音
@@ -38,7 +38,7 @@ export function ChoiceQuiz({ question: q, onAnswered }: Props) {
 
   return (
     <div className="quiz-question">
-      <p className="quiz-prompt">{q.prompt}</p>
+      <p className="quiz-prompt">{tr(q.prompt)}</p>
       {q.board && (
         <div className="card">
           <Fretboard marks={q.board.marks} voicing={voicing} fretRange={q.board.fretRange} />
@@ -52,20 +52,20 @@ export function ChoiceQuiz({ question: q, onAnswered }: Props) {
       <div className="choices">
         {q.options.map((opt, i) => (
           <button
-            key={opt}
+            key={i}
             type="button"
             className={`choice${stateClass(i)}`}
             disabled={chosen !== null}
             onClick={() => choose(i)}
           >
-            {opt}
+            {tr(opt)}
           </button>
         ))}
       </div>
       {chosen !== null && (
         <p className={`quiz-result ${chosen === q.answer ? 'ok' : 'bad'}`}>
           {chosen === q.answer ? t('✓ 对了。', '✓ Correct. ') : t('✗ 不对。', '✗ Not quite. ')}
-          {q.explain}
+          {tr(q.explain)}
         </p>
       )}
       {audioError && <p className="error">{t('无法播放声音', "Can't play sound")}</p>}

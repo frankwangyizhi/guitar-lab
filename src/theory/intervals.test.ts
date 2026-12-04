@@ -4,7 +4,7 @@ import { INTERVAL_LIST, INTERVALS, intervalOn, lowestFret, transposeName } from 
 describe('INTERVALS', () => {
   it('五个音程的半音数，按从小到大排', () => {
     expect(INTERVAL_LIST.map((i) => [i.ivl, i.semitones])).toEqual([['3m', 3], ['3M', 4], ['4P', 5], ['5P', 7], ['8P', 12]]);
-    expect(INTERVALS['5P'].name).toBe('纯五度');
+    expect(INTERVALS['5P'].name).toEqual({ zh: '纯五度', en: 'perfect 5th' });
     expect(INTERVALS['3m'].label).toBe('♭3');
   });
 });

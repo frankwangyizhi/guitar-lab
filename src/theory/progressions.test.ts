@@ -5,7 +5,8 @@ import { PATTERNS } from './progressions';
 
 describe('PATTERNS', () => {
   it('五个常用套路，顺序固定', () => {
-    expect(PATTERNS.map((p) => p.name)).toEqual(['I–V–vi–IV', 'vi–IV–I–V', 'ii–V–I', '卡农进行', '12 小节布鲁斯']);
+    expect(PATTERNS.map((p) => p.name.zh)).toEqual(['I–V–vi–IV', 'vi–IV–I–V', 'ii–V–I', '卡农进行', '12 小节布鲁斯']);
+    expect(PATTERNS.map((p) => p.name.en)).toEqual(['I–V–vi–IV', 'vi–IV–I–V', 'ii–V–I', 'Canon progression', '12-bar blues']);
     expect(PATTERNS.map((p) => p.romans.length)).toEqual([4, 4, 3, 8, 12]);
   });
 

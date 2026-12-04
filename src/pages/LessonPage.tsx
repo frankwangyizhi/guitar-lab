@@ -14,7 +14,7 @@ export function LessonPage() {
   const { lessonId, step } = useParams();
   const { progress, update } = useProgress();
   const navigate = useNavigate();
-  const { t } = useLang();
+  const { t, tr } = useLang();
   const [shared, setShared] = useState<StepState>(() => ({
     tonicPc: pcOf(progress.settings.lastKey) ?? 7,
     quality: 'major',
@@ -42,7 +42,7 @@ export function LessonPage() {
   const nextLesson = LESSONS[lesson.id + 1];
   const current = at === 'practice' ? null : lesson.steps[at];
   const tabs: StepAt[] = [...lesson.steps.map((_, i) => i), 'practice'];
-  const tabLabel = (a: StepAt) => (a === 'practice' ? t('练习', 'Practice') : `${a + 1}. ${lesson.steps[a].title}`);
+  const tabLabel = (a: StepAt) => (a === 'practice' ? t('练习', 'Practice') : `${a + 1}. ${tr(lesson.steps[a].title)}`);
 
   return (
     <div className="lesson-layout">
@@ -52,7 +52,7 @@ export function LessonPage() {
             <li key={l.id}>
               <NavLink to={lessonPath(l.id, 0)}>
                 <span className="lesson-nav__num">{l.id}</span>
-                <span>{l.title}</span>
+                <span>{tr(l.title)}</span>
                 {progress.completedLessons.includes(l.id) && (
                   <span className="lesson-nav__done" aria-label={t('已完成', 'Completed')}>✓</span>
                 )}
@@ -72,12 +72,12 @@ export function LessonPage() {
         >
           {LESSONS.map((l) => (
             <option key={l.id} value={l.id}>
-              {`${t(`第 ${l.id} 课`, `Lesson ${l.id}`)} · ${l.title}${progress.completedLessons.includes(l.id) ? ' ✓' : ''}`}
+              {`${t(`第 ${l.id} 课`, `Lesson ${l.id}`)} · ${tr(l.title)}${progress.completedLessons.includes(l.id) ? ' ✓' : ''}`}
             </option>
           ))}
         </select>
-        <p className="muted lesson-kicker">{t(`第 ${lesson.id} 课`, `Lesson ${lesson.id}`)} · {lesson.summary}</p>
-        <h1>{lesson.title}</h1>
+        <p className="muted lesson-kicker">{t(`第 ${lesson.id} 课`, `Lesson ${lesson.id}`)} · {tr(lesson.summary)}</p>
+        <h1>{tr(lesson.title)}</h1>
         <nav className="pill-tabs step-tabs" aria-label={t('本课步骤', 'Steps')}>
           {tabs.map((a) => (
             <Link key={a} to={lessonPath(lesson.id, a)} className={a === at ? 'is-active' : ''}>
@@ -102,7 +102,7 @@ export function LessonPage() {
           {next !== null ? (
             <Link to={lessonPath(lesson.id, next)}>{tabLabel(next)} →</Link>
           ) : nextLesson ? (
-            <Link to={lessonPath(nextLesson.id, 0)}>{t('下一课：', 'Next lesson: ')}{nextLesson.title} →</Link>
+            <Link to={lessonPath(nextLesson.id, 0)}>{t('下一课：', 'Next lesson: ')}{tr(nextLesson.title)} →</Link>
           ) : (
             <span />
           )}

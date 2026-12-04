@@ -22,7 +22,7 @@ const DEFAULT_TYPE = 1;
 export function ChordToolPage() {
   const { progress } = useProgress();
   const mode = progress.settings.labelMode;
-  const { t } = useLang();
+  const { t, tr } = useLang();
   const [rootPc, setRootPc] = useState(DEFAULT_ROOT);
   const [typeIndex, setTypeIndex] = useState(DEFAULT_TYPE);
   const [selected, setSelected] = useState(0);
@@ -66,7 +66,7 @@ export function ChordToolPage() {
         <span className="picker-label">{t('类型', 'Type')}</span>
         <ChordStrip
           label={t('和弦类型', 'Chord type')}
-          chords={CHORD_TYPES.map((t) => ({ name: t.text }))}
+          chords={CHORD_TYPES.map((c) => ({ name: tr(c.text) }))}
           active={typeIndex}
           onSelect={chooseType}
         />

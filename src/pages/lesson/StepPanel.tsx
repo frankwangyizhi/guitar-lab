@@ -29,7 +29,7 @@ type Props = {
 
 export function StepPanel({ step, initial, onShare }: Props) {
   const { progress } = useProgress();
-  const { t } = useLang();
+  const { t, tr } = useLang();
   const qualityOptions: SegmentedOption<Quality>[] = [
     { value: 'major', text: t('大三', 'major') },
     { value: 'minor', text: t('小三', 'minor') },
@@ -97,7 +97,7 @@ export function StepPanel({ step, initial, onShare }: Props) {
 
   return (
     <>
-      <RichText text={step.text} />
+      <RichText text={tr(step.text)} />
       {controls.length > 0 && (
         <div className="toolbar">
           {has('play') && (
@@ -116,7 +116,7 @@ export function StepPanel({ step, initial, onShare }: Props) {
           {has('chordType') && (
             <Segmented
               label={t('和弦类型', 'Chord type')}
-              options={(step.types ?? []).map((s) => ({ value: s, text: chordTypeOf(s).text }))}
+              options={(step.types ?? []).map((s) => ({ value: s, text: tr(chordTypeOf(s).text) }))}
               value={state.chordType}
               onChange={(chordType) => change({ chordType })}
             />
@@ -146,7 +146,7 @@ export function StepPanel({ step, initial, onShare }: Props) {
           onSelect={selectChord}
         />
       )}
-      {view.caption && <p className="step-caption">{view.caption}</p>}
+      {view.caption && <p className="step-caption">{tr(view.caption)}</p>}
       <div className="card">
         <Fretboard
           marks={shown.marks}

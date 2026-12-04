@@ -1,4 +1,5 @@
 import { Chord } from 'tonal';
+import { same, type Text } from '../i18n/text';
 import { intervalLabel, prettyNote, tonicName, type Quality } from './notes';
 
 export type ChordInfo = {
@@ -32,22 +33,22 @@ export function triadSymbol(tonic: string, quality: Quality): string {
 }
 
 /** 查和弦页能选的和弦类型：suffix 是 tonal 认得的写法，text 是按钮上的字，minorish 决定根音用升号还是降号拼 */
-export type ChordType = { suffix: string; text: string; minorish: boolean };
+export type ChordType = { suffix: string; text: Text; minorish: boolean };
 
 export const CHORD_TYPES: readonly ChordType[] = [
-  { suffix: '', text: '大三', minorish: false },
-  { suffix: 'm', text: '小三', minorish: true },
-  { suffix: '5', text: '5', minorish: false },
-  { suffix: '7', text: '7', minorish: false },
-  { suffix: 'maj7', text: 'maj7', minorish: false },
-  { suffix: 'm7', text: 'm7', minorish: true },
-  { suffix: 'sus2', text: 'sus2', minorish: false },
-  { suffix: 'sus4', text: 'sus4', minorish: false },
-  { suffix: 'add9', text: 'add9', minorish: false },
-  { suffix: 'dim', text: 'dim', minorish: true },
-  { suffix: 'dim7', text: 'dim7', minorish: true },
-  { suffix: 'aug', text: 'aug', minorish: false },
-  { suffix: 'm7b5', text: 'm7♭5', minorish: true },
+  { suffix: '', text: { zh: '大三', en: 'major' }, minorish: false },
+  { suffix: 'm', text: { zh: '小三', en: 'minor' }, minorish: true },
+  { suffix: '5', text: same('5'), minorish: false },
+  { suffix: '7', text: same('7'), minorish: false },
+  { suffix: 'maj7', text: same('maj7'), minorish: false },
+  { suffix: 'm7', text: same('m7'), minorish: true },
+  { suffix: 'sus2', text: same('sus2'), minorish: false },
+  { suffix: 'sus4', text: same('sus4'), minorish: false },
+  { suffix: 'add9', text: same('add9'), minorish: false },
+  { suffix: 'dim', text: same('dim'), minorish: true },
+  { suffix: 'dim7', text: same('dim7'), minorish: true },
+  { suffix: 'aug', text: same('aug'), minorish: false },
+  { suffix: 'm7b5', text: same('m7♭5'), minorish: true },
 ];
 
 /** 根音的拼法跟着类型走：小三一类用 C♯、G♯，其余用 D♭、A♭ */
