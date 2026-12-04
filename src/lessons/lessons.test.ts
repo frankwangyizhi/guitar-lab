@@ -51,6 +51,7 @@ function checkQuestion(q: Question) {
     expect(new Set(q.options).size).toBe(4);
     expect(q.answer).toBeGreaterThanOrEqual(0);
     expect(q.explain).toContain(q.options[q.answer]);
+    for (const v of q.progression ?? []) expect(v.frets).toHaveLength(STRING_COUNT);
   }
 }
 
@@ -264,6 +265,35 @@ describe('第 4 课 调内和弦', () => {
       expect(m).not.toBeNull();
       const chord = diatonicChords(plain(m![1]), 'major')[Number(m![2]) - 1];
       expect(plain(q.options[q.answer])).toBe(chord.symbol);
+    }
+  });
+});
+
+describe('第 5 课 和弦进行', () => {
+  it('第 1 步：G 调 I–V–vi–IV 是 G D Em C，四个都在开放把位', () => {
+    const v = view(5, 0);
+    expect(v.progression?.map((c) => [c.roman, c.name])).toEqual([['I', 'G'], ['V', 'D'], ['vi', 'Em'], ['IV', 'C']]);
+    expect(v.progression?.map((c) => c.voicing.frets)).toEqual([
+      [3, 2, 0, 0, 0, 3], [null, null, 0, 2, 3, 2], [0, 2, 2, 0, 0, 0], [null, 3, 2, 0, 1, 0],
+    ]);
+    expect(v.marks).toEqual(v.progression?.[0].marks);
+  });
+  it('第 5 步：E 调布鲁斯 12 小节；就近选按法时不用平移出去的 C 形、G 形', () => {
+    const chords = view(5, 4, { tonicPc: 4 }).progression ?? [];
+    expect(chords.map((c) => c.name).join(' ')).toBe('E E E E A A E E B A E E');
+    for (const c of chords) {
+      const shape = c.voicing.shape;
+      expect(shape === 'E' || shape === 'A' || shape === 'D' || c.voicing.frets.includes(0)).toBe(true);
+    }
+  });
+  it('练习：第 2、4 题是听辨题（带一段进行），第 1、3、5 题问一组和弦名', () => {
+    for (let seed = 1; seed <= 50; seed++) {
+      const listen = question(5, seed, 1);
+      const spell = question(5, seed, 0);
+      if (listen.kind !== 'choice' || spell.kind !== 'choice') throw new Error('第 5 课应该是四选一');
+      expect(listen.progression?.length).toBeGreaterThanOrEqual(3);
+      expect(spell.progression).toBeUndefined();
+      expect(spell.prompt).toMatch(/在 .+ 调是哪组和弦？$/);
     }
   });
 });

@@ -28,6 +28,8 @@ export type ChoiceQuestion = {
   answer: number;
   explain: string;
   board?: { marks: Mark[]; voicing?: Voicing; fretRange?: FretRange };
+  /** 听辨题：「听一下」按拍子播放这串按法，不显示指板 */
+  progression?: Voicing[];
 };
 
 export type Question = FretboardQuestion | ChoiceQuestion;

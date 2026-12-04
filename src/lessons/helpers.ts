@@ -1,11 +1,16 @@
 import type { Mark, MarkRole } from '../components/Fretboard/Fretboard';
+import { voicingMarks } from '../marks';
+import type { LabelMode } from '../store/progress';
 import { chordInfo, triadSymbol, type ChordInfo } from '../theory/chords';
 import { noteAt, type FretPos } from '../theory/fretboard';
 import { lowestFret } from '../theory/intervals';
-import { pcOf, type Quality } from '../theory/notes';
+import { romanToChords } from '../theory/keys';
+import { pcOf, prettyNote, type Quality } from '../theory/notes';
 import { cagedVoicing, cagedVoicings } from '../voicings/caged';
+import { nearestChain } from '../voicings/nearest';
 import { triadShapes } from '../voicings/triads';
 import type { CagedShape, Voicing } from '../voicings/types';
+import type { ProgressionChord } from './types';
 
 export const QUALITY_TEXT: Record<Quality, string> = { major: '大三', minor: '小三' };
 
@@ -81,4 +86,17 @@ function lessonVoicings(info: ChordInfo): Voicing[] {
 /** 课程里显示的和弦按法：大三、小三取最低的好按 CAGED 指型，减三只弹三根相邻的弦 */
 export function chordVoicing(symbol: string): Voicing {
   return lessonVoicings(mustChordInfo(symbol))[0];
+}
+
+/** 一串级数在某个大调里的和弦；按法就近选，第一个和弦取最低的 */
+export function progressionChords(romans: string[], key: string, mode: LabelMode): ProgressionChord[] {
+  const symbols = romanToChords(romans, key);
+  if (!symbols) throw new Error(`认不出级数 ${romans.join(' ')}`);
+  const infos = symbols.map(mustChordInfo);
+  const voicings = nearestChain(infos.map(lessonVoicings));
+  return symbols.map((symbol, i) => {
+    const voicing = voicings[i];
+    if (!voicing) throw new Error(`${symbol} 没有按法`);
+    return { roman: romans[i], name: prettyNote(symbol), voicing, marks: voicingMarks(voicing, infos[i], mode) };
+  });
 }

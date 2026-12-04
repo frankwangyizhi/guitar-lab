@@ -1,20 +1,32 @@
-import { useState } from 'react';
-import { strum } from '../audio/engine';
+import { useEffect, useState } from 'react';
+import { playProgression, stop, strum } from '../audio/engine';
 import { Fretboard } from '../components/Fretboard/Fretboard';
 import type { ChoiceQuestion } from './types';
 
 type Props = { question: ChoiceQuestion; onAnswered: (correct: boolean) => void };
+
+/** 听辨题放得快一点，一段四个和弦 8 秒 */
+const LISTEN_BPM = 120;
 
 /** 四选一：选了就显示对错和解释，不能改 */
 export function ChoiceQuiz({ question: q, onAnswered }: Props) {
   const [chosen, setChosen] = useState<number | null>(null);
   const [audioError, setAudioError] = useState(false);
   const voicing = q.board?.voicing;
+  const listen = q.progression;
+  // 换题、离开练习时停掉还在播的声音
+  useEffect(() => stop, []);
 
   const choose = (i: number) => {
     if (chosen !== null) return;
     setChosen(i);
     onAnswered(i === q.answer);
+  };
+  const hear = async () => {
+    let ok = true;
+    if (listen) ok = await playProgression(listen, LISTEN_BPM, false, () => {});
+    else if (voicing) ok = await strum(voicing);
+    setAudioError(!ok);
   };
   const stateClass = (i: number) => {
     if (chosen === null) return '';
@@ -30,9 +42,9 @@ export function ChoiceQuiz({ question: q, onAnswered }: Props) {
           <Fretboard marks={q.board.marks} voicing={voicing} fretRange={q.board.fretRange} />
         </div>
       )}
-      {voicing && (
+      {(voicing || listen) && (
         <div className="toolbar">
-          <button type="button" onClick={() => strum(voicing).then((ok) => setAudioError(!ok))}>▶ 听一下</button>
+          <button type="button" onClick={hear}>▶ 听一下</button>
         </div>
       )}
       <div className="choices">
