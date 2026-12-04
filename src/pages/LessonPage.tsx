@@ -16,6 +16,7 @@ export function LessonPage() {
     tonicPc: pcOf(progress.settings.lastKey) ?? 7,
     quality: 'major',
     shape: 'E',
+    degree: 0,
   }));
   const share = useCallback(
     (s: StepState) => {

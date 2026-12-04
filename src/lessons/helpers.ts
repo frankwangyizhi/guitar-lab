@@ -1,9 +1,10 @@
 import type { Mark, MarkRole } from '../components/Fretboard/Fretboard';
 import { chordInfo, triadSymbol, type ChordInfo } from '../theory/chords';
-import type { FretPos } from '../theory/fretboard';
+import { noteAt, type FretPos } from '../theory/fretboard';
 import { lowestFret } from '../theory/intervals';
-import type { Quality } from '../theory/notes';
-import { cagedVoicing } from '../voicings/caged';
+import { pcOf, type Quality } from '../theory/notes';
+import { cagedVoicing, cagedVoicings } from '../voicings/caged';
+import { triadShapes } from '../voicings/triads';
 import type { CagedShape, Voicing } from '../voicings/types';
 
 export const QUALITY_TEXT: Record<Quality, string> = { major: '大三', minor: '小三' };
@@ -34,4 +35,50 @@ export function mustCaged(tonic: string, quality: Quality, shape: CagedShape): V
   const v = cagedVoicing(tonic, quality, shape);
   if (!v) throw new Error(`${tonic} ${quality} 的 ${shape} 形放不进指板`);
   return v;
+}
+
+/** 课程里写死或算出来的和弦名 → 和弦信息；认不出说明课程写错了 */
+export function mustChordInfo(symbol: string): ChordInfo {
+  const info = chordInfo(symbol);
+  if (!info) throw new Error(`认不出和弦 ${symbol}`);
+  return info;
+}
+
+const isDim = (info: ChordInfo) => info.intervals.includes('5d');
+
+/** 三和弦的中文名 */
+export function triadKind(info: ChordInfo): string {
+  if (isDim(info)) return '减三和弦';
+  return info.intervals.includes('3m') ? '小三和弦' : '大三和弦';
+}
+
+/** 课程里好按的 CAGED 指型（从低到高）：E、A、D 形都用；C、G 形平移后要四根手指加横按，只用开放把位的 */
+export function playableCaged(tonic: string, quality: Quality): Voicing[] {
+  return cagedVoicings(tonic, quality).filter((v) => !(v.shape === 'C' || v.shape === 'G') || v.frets.includes(0));
+}
+
+const TRIAD_STRING_SETS = [[0, 1, 2], [1, 2, 3], [2, 3, 4], [3, 4, 5]];
+const avgOf = (ps: FretPos[]) => ps.reduce((sum, p) => sum + p.fret, 0) / ps.length;
+
+/** 减三和弦没有 CAGED 模板：在三根相邻的弦上弹，根音在最低的弦，几组弦里挑平均品位最低的 */
+function dimVoicing(info: ChordInfo): Voicing {
+  const pcs = info.notes.map((n) => pcOf(n) ?? -1);
+  const shapes = TRIAD_STRING_SETS.flatMap((strings) =>
+    triadShapes(pcs, strings).filter((shape) => noteAt(shape[0]).pc === pcs[0]),
+  );
+  const best = shapes.reduce((a, b) => (avgOf(b) < avgOf(a) ? b : a));
+  const frets: (number | null)[] = [null, null, null, null, null, null];
+  for (const p of best) frets[p.string] = p.fret;
+  return { frets, rootString: best[0].string };
+}
+
+/** 一个和弦在课程里可选的按法，从低到高 */
+function lessonVoicings(info: ChordInfo): Voicing[] {
+  if (isDim(info)) return [dimVoicing(info)];
+  return playableCaged(info.tonic, info.intervals.includes('3m') ? 'minor' : 'major');
+}
+
+/** 课程里显示的和弦按法：大三、小三取最低的好按 CAGED 指型，减三只弹三根相邻的弦 */
+export function chordVoicing(symbol: string): Voicing {
+  return lessonVoicings(mustChordInfo(symbol))[0];
 }

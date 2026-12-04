@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import type { Mark } from '../components/Fretboard/Fretboard';
 import { seeded } from '../exercises/random';
 import { makeRound } from '../exercises/round';
 import type { Question } from '../exercises/types';
 import { MAX_FRET, noteAt, STRING_COUNT, type FretPos } from '../theory/fretboard';
 import { lowestFret } from '../theory/intervals';
+import { diatonicChords } from '../theory/keys';
 import { QUALITIES, tonicName } from '../theory/notes';
 import { CAGED_SHAPES } from '../voicings/caged';
 import { LESSONS } from './index';
@@ -15,7 +17,9 @@ for (let tonicPc = 0; tonicPc < 12; tonicPc++) {
   for (const quality of QUALITIES) {
     for (const shape of CAGED_SHAPES) {
       for (const labelMode of LABEL_MODES) {
-        CONTEXTS.push({ tonicPc, quality, shape, labelMode, tonic: tonicName(tonicPc, quality) });
+        for (let degree = 0; degree < 7; degree++) {
+          CONTEXTS.push({ tonicPc, quality, shape, degree, labelMode, tonic: tonicName(tonicPc, quality) });
+        }
       }
     }
   }
@@ -23,9 +27,9 @@ for (let tonicPc = 0; tonicPc < 12; tonicPc++) {
 
 const onBoard = (p: FretPos) => p.string >= 0 && p.string < STRING_COUNT && p.fret >= 0 && p.fret <= MAX_FRET;
 
-/** 某课某步在指定状态下的画面；默认 G 大三、E 形、音名 */
+/** 某课某步在指定状态下的画面；默认 G 大三、E 形、I 级、音名 */
 function view(lessonId: number, stepIndex: number, patch: Partial<StepContext> = {}) {
-  const ctx: StepContext = { tonicPc: 7, quality: 'major', shape: 'E', labelMode: 'name', tonic: 'G', ...patch };
+  const ctx: StepContext = { tonicPc: 7, quality: 'major', shape: 'E', degree: 0, labelMode: 'name', tonic: 'G', ...patch };
   return LESSONS[lessonId].steps[stepIndex].view({ ...ctx, tonic: patch.tonic ?? tonicName(ctx.tonicPc, ctx.quality) });
 }
 
@@ -50,6 +54,13 @@ function checkQuestion(q: Question) {
   }
 }
 
+/** 一组标记点：都在指板上、有文字、id 不重复 */
+function checkMarks(marks: Mark[]) {
+  expect(marks.length).toBeGreaterThan(0);
+  expect(new Set(marks.map((m) => m.id)).size).toBe(marks.length);
+  expect(marks.every((m) => onBoard(m.pos) && m.label !== '')).toBe(true);
+}
+
 describe('所有课的通用检查', () => {
   it('id 就是在 LESSONS 里的下标', () => {
     expect(LESSONS.map((l) => l.id)).toEqual(LESSONS.map((_, i) => i));
@@ -65,15 +76,17 @@ describe('所有课的通用检查', () => {
         }
       });
 
-      it('每一步在 12 个根音 × 大小三 × 5 个指型 × 音名/级数下都画得出来：点都在指板上、有文字、id 不重复', () => {
+      it('每一步在 12 个根音 × 大小三 × 5 个指型 × 7 个级数 × 音名/级数下都画得出来：点都在指板上、有文字、id 不重复', () => {
         for (const step of lesson.steps) {
           for (const ctx of CONTEXTS) {
             const v = step.view(ctx);
-            expect(v.marks.length).toBeGreaterThan(0);
-            expect(new Set(v.marks.map((m) => m.id)).size).toBe(v.marks.length);
-            expect(v.marks.every((m) => onBoard(m.pos) && m.label !== '')).toBe(true);
+            checkMarks(v.marks);
             expect((v.sequence ?? []).every(onBoard)).toBe(true);
             if (v.voicing) expect(v.voicing.frets).toHaveLength(STRING_COUNT);
+            for (const c of v.progression ?? []) {
+              checkMarks(c.marks);
+              expect(c.voicing.frets).toHaveLength(STRING_COUNT);
+            }
           }
         }
       });
@@ -201,6 +214,56 @@ describe('第 3 课 CAGED', () => {
       expect(q1.prompt).toContain('哪个形');
       expect(q1.options.every((o) => o.endsWith(' 形'))).toBe(true);
       expect([...(q0.board?.marks ?? []), ...(q1.board?.marks ?? [])].every((m) => m.label === '')).toBe(true);
+    }
+  });
+});
+
+/** 某课的第 index 道练习题（用 seed 出题） */
+function question(lessonId: number, seed: number, index = 0): Question {
+  const ex = LESSONS[lessonId].exercise;
+  if (ex.kind !== 'quiz') throw new Error(`第 ${lessonId} 课应该是 quiz`);
+  return ex.makeQuestion(seeded(seed), index);
+}
+const where = (marks: Mark[]) => marks.map((m) => [m.pos.string, m.pos.fret, m.label]);
+/** 界面上的音名 → tonal 写法：'B♭' → 'Bb' */
+const plain = (s: string) => s.replace(/♭/g, 'b').replace(/♯/g, '#');
+
+describe('第 4 课 调内和弦', () => {
+  it('第 1 步：G 大调音阶排在第 6 弦 3 品起，全全半全全全半', () => {
+    expect(where(view(4, 0).marks)).toEqual([
+      [0, 3, 'G'], [0, 5, 'A'], [0, 7, 'B'], [0, 8, 'C'], [0, 10, 'D'], [0, 12, 'E'], [0, 14, 'F♯'], [0, 15, 'G'],
+    ]);
+    expect(view(4, 0, { labelMode: 'degree' }).marks.map((m) => m.label)).toEqual(['1', '2', '3', '4', '5', '6', '7', '1']);
+  });
+  it('第 1 步：C 大调换到第 5 弦 3 品起', () => {
+    expect(view(4, 0, { tonicPc: 0 }).marks.map((m) => [m.pos.string, m.pos.fret])).toEqual([
+      [1, 3], [1, 5], [1, 7], [1, 8], [1, 10], [1, 12], [1, 14], [1, 15],
+    ]);
+  });
+  it('第 2 步：G 大调 ii 级从空弦 A 开始隔一个取一个，A C E 是 Am', () => {
+    const v = view(4, 1, { degree: 1 });
+    expect(v.marks.map((m) => [m.pos.string, m.pos.fret, m.label, m.role])).toEqual([
+      [1, 0, 'A', 'root'], [1, 2, 'B', 'other'], [1, 3, 'C', 'third'], [1, 5, 'D', 'other'], [1, 7, 'E', 'fifth'],
+    ]);
+    expect(view(4, 1, { degree: 1, labelMode: 'degree' }).marks.map((m) => m.label)).toEqual(['1', '2', '♭3', '4', '5']);
+    expect(v.caption).toBe('G 大调的 ii 级：A C E → Am（小三和弦）');
+    expect(v.sequence).toEqual([{ string: 1, fret: 0 }, { string: 1, fret: 3 }, { string: 1, fret: 7 }]);
+  });
+  it('第 3 步：G 大调 I 级是开放 G；D 大调 vii° 是 C♯dim，只弹三根弦', () => {
+    expect(view(4, 2).voicing?.frets).toEqual([3, 2, 0, 0, 0, 3]);
+    expect(view(4, 2).caption).toBe('G 大调：I G　ii Am　iii Bm　IV C　V D　vi Em　vii° F♯dim');
+    const dim = view(4, 2, { tonicPc: 2, degree: 6 });
+    expect(dim.voicing?.frets).toEqual([null, 4, 2, 0, null, null]);
+    expect(dim.marks.map((m) => [m.label, m.role])).toEqual([['C♯', 'root'], ['E', 'third'], ['G', 'fifth']]);
+  });
+  it('练习：问第 N 级，正确答案就是那个调的第 N 个调内和弦', () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const q = question(4, seed);
+      if (q.kind !== 'choice') throw new Error('第 4 课应该是四选一');
+      const m = /^(.+) 大调的第 (\d) 级和弦是什么？$/.exec(q.prompt);
+      expect(m).not.toBeNull();
+      const chord = diatonicChords(plain(m![1]), 'major')[Number(m![2]) - 1];
+      expect(plain(q.options[q.answer])).toBe(chord.symbol);
     }
   });
 });

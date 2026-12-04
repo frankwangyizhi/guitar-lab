@@ -2,7 +2,8 @@ import { lesson0 } from './00-fretboard-map';
 import { lesson1 } from './01-intervals';
 import { lesson2 } from './02-triads';
 import { lesson3 } from './03-caged';
+import { lesson4 } from './04-diatonic';
 import type { Lesson } from './types';
 
 /** 按课程顺序排列，id 就是下标 */
-export const LESSONS: Lesson[] = [lesson0, lesson1, lesson2, lesson3];
+export const LESSONS: Lesson[] = [lesson0, lesson1, lesson2, lesson3, lesson4];

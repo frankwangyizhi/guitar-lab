@@ -1,11 +1,13 @@
-import { useState } from 'react';
-import { playNote, playSequence, strum } from '../../audio/engine';
+import { useEffect, useState } from 'react';
+import { playNote, playProgression, playSequence, stop, strum } from '../../audio/engine';
+import { ChordStrip } from '../../components/ChordStrip/ChordStrip';
 import { Fretboard } from '../../components/Fretboard/Fretboard';
 import { LabelModeToggle } from '../../components/LabelModeToggle/LabelModeToggle';
 import { RichText } from '../../components/RichText/RichText';
 import { Segmented, type SegmentedOption } from '../../components/Segmented/Segmented';
-import type { Control, Step, StepContext, StepState } from '../../lessons/types';
+import type { Control, ProgressionChord, Step, StepContext, StepState } from '../../lessons/types';
 import { useProgress } from '../../store/useProgress';
+import { ROMANS } from '../../theory/keys';
 import { prettyNote, tonicName, type Quality } from '../../theory/notes';
 import { CAGED_SHAPES } from '../../voicings/caged';
 import type { CagedShape } from '../../voicings/types';
@@ -16,6 +18,9 @@ const QUALITY_OPTIONS: SegmentedOption<Quality>[] = [
   { value: 'minor', text: '小三' },
 ];
 const SHAPE_OPTIONS: SegmentedOption<CagedShape>[] = CAGED_SHAPES.map((s) => ({ value: s, text: `${s} 形` }));
+const DEGREE_OPTIONS: SegmentedOption<string>[] = ROMANS.major.map((r, i) => ({ value: String(i), text: r }));
+/** 课程里演示和弦进行的速度：一段四个和弦约 10 秒 */
+const LESSON_BPM = 100;
 
 type Props = {
   step: Step;
@@ -29,6 +34,12 @@ export function StepPanel({ step, initial, onShare }: Props) {
   const { progress } = useProgress();
   const [state, setState] = useState(initial);
   const [audioError, setAudioError] = useState(false);
+  /** 和弦进行步骤：指板上显示第几个和弦、是否正在播放 */
+  const [current, setCurrent] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  // 换步骤、离开课程时停掉还在响的声音
+  useEffect(() => stop, []);
+
   const ctx: StepContext = {
     ...state,
     tonic: tonicName(state.tonicPc, state.quality),
@@ -37,16 +48,46 @@ export function StepPanel({ step, initial, onShare }: Props) {
   const view = step.view(ctx);
   const controls = step.controls ?? [];
   const has = (c: Control) => controls.includes(c);
+  const chords = view.progression;
+  const at = chords ? Math.min(current, chords.length - 1) : 0;
+  const shown = chords ? chords[at] : view;
 
   const change = (patch: Partial<StepState>) => {
     const next = { ...state, ...patch };
     setState(next);
     onShare(next);
+    if (playing) {
+      stop();
+      setPlaying(false);
+    }
+    setCurrent(0);
   };
   const play = async (ok: Promise<boolean>) => setAudioError(!(await ok));
+  const playChords = async (list: ProgressionChord[]) => {
+    setPlaying(true);
+    const ok = await playProgression(
+      list.map((c) => c.voicing),
+      LESSON_BPM,
+      false,
+      (i) => (i === null ? setPlaying(false) : setCurrent(i)),
+    );
+    setAudioError(!ok);
+    if (!ok) setPlaying(false);
+  };
   const playView = () => {
-    if (view.sequence) play(playSequence(view.sequence));
+    if (chords) {
+      if (playing) {
+        stop();
+        setPlaying(false);
+      } else {
+        playChords(chords);
+      }
+    } else if (view.sequence) play(playSequence(view.sequence));
     else if (view.voicing) play(strum(view.voicing));
+  };
+  const selectChord = (i: number) => {
+    setCurrent(i);
+    if (chords && !playing) play(strum(chords[i].voicing));
   };
 
   return (
@@ -54,7 +95,9 @@ export function StepPanel({ step, initial, onShare }: Props) {
       <RichText text={step.text} />
       {controls.length > 0 && (
         <div className="toolbar">
-          {has('play') && <button type="button" onClick={playView}>▶ 播放</button>}
+          {has('play') && (
+            <button type="button" onClick={playView}>{chords && playing ? '■ 停止' : '▶ 播放'}</button>
+          )}
           {has('key') && (
             <label>
               根音
@@ -71,13 +114,30 @@ export function StepPanel({ step, initial, onShare }: Props) {
           {has('shape') && (
             <Segmented label="CAGED 指型" options={SHAPE_OPTIONS} value={state.shape} onChange={(shape) => change({ shape })} />
           )}
+          {has('degree') && (
+            <Segmented
+              label="级数"
+              options={DEGREE_OPTIONS}
+              value={String(state.degree)}
+              onChange={(d) => change({ degree: Number(d) })}
+            />
+          )}
           {has('labelMode') && <LabelModeToggle />}
         </div>
       )}
+      {chords && (
+        <ChordStrip
+          label="和弦进行"
+          chords={chords.map((c) => ({ top: c.roman, name: c.name }))}
+          active={at}
+          onSelect={selectChord}
+        />
+      )}
+      {view.caption && <p className="step-caption">{view.caption}</p>}
       <div className="card">
         <Fretboard
-          marks={view.marks}
-          voicing={view.voicing}
+          marks={shown.marks}
+          voicing={shown.voicing}
           fretRange={view.fretRange}
           onPositionClick={(pos) => play(playNote(pos))}
         />
