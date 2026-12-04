@@ -1,0 +1,58 @@
+.fretboard-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.fretboard-wrap--compact {
+  overflow: visible;
+}
+.fretboard {
+  display: block;
+  height: auto;
+  user-select: none;
+}
+.fretboard__wood { fill: var(--wood); }
+.fretboard__inlay { fill: var(--inlay); }
+.fretboard__fret { stroke: var(--fret); stroke-width: 2; }
+.fretboard__nut { stroke: var(--nut); stroke-width: 6; }
+.fretboard__string { stroke: var(--string); }
+.fretboard__fret-num {
+  fill: var(--text-dim);
+  font-size: 11px;
+  text-anchor: middle;
+}
+.fretboard__mute {
+  fill: var(--text-dim);
+  font-size: 14px;
+  text-anchor: middle;
+}
+.fretboard__barre { fill: var(--role-root); opacity: 0.35; }
+.fretboard__hit { fill: transparent; cursor: pointer; }
+.fretboard__hit:hover { fill: rgba(255, 255, 255, 0.08); }
+
+.mark {
+  pointer-events: none;
+  transition: transform 300ms ease;
+}
+.mark circle { stroke: rgba(0, 0, 0, 0.35); stroke-width: 1; }
+.mark text {
+  fill: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+.mark--root circle { fill: var(--role-root); }
+.mark--third circle { fill: var(--role-third); }
+.mark--fifth circle { fill: var(--role-fifth); }
+.mark--seventh circle { fill: var(--role-seventh); }
+.mark--other circle { fill: var(--role-other); }
+.mark--target circle { fill: var(--role-target); }
+.mark--correct circle { fill: var(--ok); }
+.mark--wrong circle { fill: var(--bad); }
+.mark--missed circle {
+  fill: transparent;
+  stroke: var(--ok);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+.mark--missed text { fill: var(--ok); }
+.mark--third text { fill: #1c1a17; }
