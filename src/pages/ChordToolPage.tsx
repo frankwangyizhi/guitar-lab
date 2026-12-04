@@ -6,7 +6,7 @@ import { chordToneMarks, voicingMarks } from '../marks';
 import { chordInfo } from '../theory/chords';
 import { intervalLabel, prettyNote } from '../theory/notes';
 import { useProgress } from '../store/useProgress';
-import { voicingRange, voicingStartFret } from '../voicings/range';
+import { voicingPosition, voicingRange } from '../voicings/range';
 import { searchVoicings } from '../voicings/search';
 import './ChordToolPage.css';
 
@@ -85,7 +85,8 @@ export function ChordToolPage() {
           {voicings.length > 0 && (
             <div className="voicing-list">
               {voicings.map((v, i) => {
-                const position = v.frets.includes(0) ? '开放把位' : `${voicingStartFret(v)} 品`;
+                const pos = voicingPosition(v);
+                const position = pos === 0 ? '开放把位' : `${pos} 品`;
                 return (
                   <button
                     key={v.frets.join(',')}

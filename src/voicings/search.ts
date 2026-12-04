@@ -1,6 +1,7 @@
 import { chordInfo } from '../theory/chords';
 import { noteAt, STRING_COUNT } from '../theory/fretboard';
 import { pcOf } from '../theory/notes';
+import { voicingPosition } from './range';
 import type { Voicing } from './types';
 
 const WINDOW = 4; // 每个窗口覆盖 4 品
@@ -78,14 +79,15 @@ export function searchVoicings(symbol: string): Voicing[] {
     });
   }
 
-  // 每个起始品只保留得分最高的一个，然后按起始品排序
+  // 每个起始品只保留得分最高的一个
   const bestByStart = new Map<number, Scored>();
   for (const c of found.values()) {
     const cur = bestByStart.get(c.startFret);
     if (!cur || better(c, cur)) bestByStart.set(c.startFret, c);
   }
   return [...bestByStart.values()]
-    .sort((a, b) => a.startFret - b.startFret)
+    // 开放把位排最前，其余按把位从低到高
+    .sort((a, b) => voicingPosition(a.voicing) - voicingPosition(b.voicing) || a.startFret - b.startFret)
     .slice(0, MAX_RESULTS)
     .map((c) => c.voicing);
 }

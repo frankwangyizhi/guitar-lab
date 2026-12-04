@@ -7,6 +7,11 @@ export function voicingStartFret(v: Voicing): number {
   return fretted.length ? Math.min(...fretted) : 0;
 }
 
+/** 把位：用到空弦就算开放把位（0），否则就是起始品 */
+export function voicingPosition(v: Voicing): number {
+  return v.frets.includes(0) ? 0 : voicingStartFret(v);
+}
+
 /** 迷你图显示范围：4 品以内从琴枕开始画，否则从起始品开始画 4 品 */
 export function voicingRange(v: Voicing): FretRange {
   const fretted = v.frets.filter((f): f is number => f !== null && f > 0);

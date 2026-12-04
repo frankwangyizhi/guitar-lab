@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fingering, searchVoicings } from './search';
 import { noteAt } from '../theory/fretboard';
+import { voicingPosition, voicingStartFret } from './range';
 
 const X = null;
 const fretsOf = (symbol: string) => searchVoicings(symbol).map((v) => v.frets);
@@ -48,12 +49,16 @@ describe('searchVoicings', () => {
     }
   });
 
-  it('结果按起始品从低到高，最多 12 个', () => {
-    const vs = searchVoicings('Gm');
+  it.each(['Gm', 'Cmaj7', 'C', 'D7'])('%s：开放把位排最前，其余按把位从低到高，最多 12 个', (symbol) => {
+    const vs = searchVoicings(symbol);
     expect(vs.length).toBeGreaterThan(3);
     expect(vs.length).toBeLessThanOrEqual(12);
-    const starts = vs.map((v) => Math.min(...v.frets.filter((f): f is number => f !== null && f > 0)));
-    expect([...starts].sort((a, b) => a - b)).toEqual(starts);
+    const keys = vs.map((v) => voicingPosition(v) * 100 + voicingStartFret(v));
+    expect([...keys].sort((a, b) => a - b)).toEqual(keys);
+  });
+
+  it('Cmaj7 的第一个结果是标准开放按法 x32000', () => {
+    expect(fretsOf('Cmaj7')[0]).toEqual([X, 3, 2, 0, 0, 0]);
   });
 
   it('每个结果只含和弦音，且包含全部和弦音', () => {
