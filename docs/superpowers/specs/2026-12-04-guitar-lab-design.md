@@ -36,7 +36,7 @@
 |---|---|
 | 构建 | Vite |
 | 界面 | React + TypeScript |
-| 路由 | react-router 的 HashRouter（发布成静态文件时不需要服务器改写路径） |
+| 路由 | react-router v7 的 HashRouter（发布成静态文件时不需要服务器改写路径；v8 要求 Node ≥ 22.22，本机是 22.19） |
 | 乐理（音名拼写、和弦/音阶/音程） | tonal |
 | 发声 | Tone.js（PluckSynth，Karplus-Strong 拨弦） |
 | 样式 | 普通 CSS + CSS 变量，每个组件一个 CSS 文件，不引 Tailwind |
@@ -69,13 +69,14 @@ src/
 ├── audio/         发声
 ├── components/
 │   └── Fretboard/ 指板组件（只负责画和点击）
+├── marks/         把乐理结果转成指板标记点（连接 theory/voicings 和 Fretboard）
 ├── exercises/     两种通用题型组件
 ├── lessons/       课程内容（每课一个文件）
 ├── pages/         课程页、三个工具页
 └── store/         进度保存
 ```
 
-依赖方向：`pages → lessons / exercises → components + theory + voicings + audio`。`theory` 和 `voicings` 不依赖任何界面代码；`Fretboard` 不依赖 `theory`。
+依赖方向：`pages → lessons / exercises → marks → components + theory + voicings`，`audio` 只被 pages / exercises 调用。`theory` 和 `voicings` 不依赖任何界面代码；`Fretboard` 只引用 `theory` / `voicings` 的类型，不调用它们的函数。
 
 ### 5.1 通用约定
 
@@ -98,8 +99,13 @@ chordInfo(symbol: string): { tonic: string; notes: string[]; intervals: string[]
 scaleNotes(tonic: string, type: 'major' | 'minor' | 'major pentatonic' | 'minor pentatonic'): string[]
 diatonicChords(tonic: string, mode: 'major' | 'minor'): { roman: string; symbol: string }[]
 romanToChords(romans: string[], key: string): string[] | null
-degreeLabel(notePc: number, rootPc: number, context): string   // 如 '1' '♭3' '5' '♭7'
+intervalLabel(ivl: string): string                    // tonal 音程名 → 级数：'3m' → '♭3'，'5A' → '♯5'
+degreeLabel(notePc: number, rootPc: number): string   // 没有和弦上下文时按半音距离：'1' '♭3' '5' '♭7'
+pcOf(note: string): number | null
+prettyNote(name: string): string                      // 'Bb' → 'B♭'
 ```
+
+`diatonicChords` 和 `romanToChords` 到计划 3（查调、进行播放器）再实现。
 
 ### 5.3 voicings/
 
@@ -122,7 +128,7 @@ type Voicing = {
 **搜索（工具页用）**
 
 `searchVoicings(symbol): Voicing[]`
-- 窗口：起始品 `p` 从 0 到 12，每个窗口覆盖 `p` 到 `p+3` 共 4 品。空弦只在 `p ≤ 3` 时允许。
+- 窗口：起始品 `p` 从 0 到 12，每个窗口覆盖 `p` 到 `p+3` 共 4 品。空弦只在 `p = 0` 窗口里允许，也就是空弦只和 3 品以内的按弦搭配（避免出现「空弦 + 高把位」的怪按法）。
 - 每根弦在窗口内选一个品或不弹，枚举所有组合。
 - 硬性条件：
   1. 包含全部和弦音；七和弦及以上允许省略纯五度。
@@ -130,8 +136,8 @@ type Voicing = {
   3. 至少 4 根弦发声。
   4. 低音一侧可以连续若干根弦不弹；在最低发声弦之上，不弹的弦最多 1 根。
   5. 需要的手指 ≤ 4。窗口内最低按弦品如果出现在多根弦上，且这几根弦之间没有空弦，可以视为横按，只算 1 根手指。
-- 打分：手指越少、品位跨度越小、发声弦越多，得分越高。具体权重用测试样例校准：C、G、D、A、E、Am、Em、Dm 的标准开放和弦必须排在 `p = 0` 窗口的第 1 名；F、Bm 的标准横按必须出现在结果里。
-- 去重后按起始品从低到高排序，最多返回 12 个。
+- 打分：`2 × 发声弦数 − 1.5 × 手指数 − 品位跨度 − 3 × 夹在中间的哑弦数 + 0.5（用了横按）`。同分时空弦少的优先。权重已用样例校准：C、G、D、A、E、Am、Em、Dm 的标准开放和弦是结果的第 1 个；F、Bm 的标准横按出现在结果里。
+- 「起始品」= 最低的按弦品。去重后每个起始品只保留得分最高的一个，按起始品从低到高排序，最多返回 12 个。
 
 **进行播放的按法选择**
 
@@ -144,8 +150,8 @@ type Voicing = {
 
 ```ts
 initAudio(): Promise<boolean>   // 在第一次用户点击时调用 Tone.start()；失败返回 false
-playNote(pos: FretPos): void
-strum(v: Voicing, dir: 'down' | 'up'): void   // 相邻两弦间隔 25ms
+playNote(pos: FretPos): Promise<boolean>   // 内部先 initAudio；返回 false 时界面提示「无法播放声音」
+strum(v: Voicing, dir?: 'down' | 'up'): Promise<boolean>   // 相邻两弦间隔 25ms
 playProgression(voicings: Voicing[], bpm: number, loop: boolean, onChord: (i: number) => void): void
 stop(): void
 ```
@@ -252,6 +258,8 @@ localStorage 键 `guitar-lab:v1`：
 
 读写都包在 try/catch 里；读失败或解析失败就用默认值。
 
+React 里通过 `ProgressProvider` + `useProgress()` 共享，`update(fn)` 更新状态的同时写回 localStorage。
+
 ## 10. 出错处理
 
 | 情况 | 处理 |
@@ -279,7 +287,7 @@ localStorage 键 `guitar-lab:v1`：
 
 | 步 | 内容 | 验收 |
 |---|---|---|
-| 1 | Vite 项目 + Fretboard + theory + 测试 | 临时页面上指板能标出任意音和音阶，测试通过 |
+| 1 | Vite 项目 + Fretboard + theory + 测试 | 临时页面（「指板练习场」，挂在课程入口，计划 2 换成真正的课程）上指板能标出任意音和音阶，测试通过 |
 | 2 | audio + 按法搜索 + 查和弦工具 | 输入任意和弦能看到按法、听到声音 |
 | 3 | 课程框架 + 两种题型 + store + 第 0–2 课 | 前三课能完整学完、练完，进度刷新后仍在 |
 | 4 | CAGED 模板 + 滑动动画 + 第 3 课 | G minor 五个指型能滑动切换 |
