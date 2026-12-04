@@ -13,10 +13,12 @@ type Props = {
   /** 高亮哪一个；null = 都不高亮 */
   active: number | null;
   onSelect: (i: number) => void;
+  /** 整排按钮不能点（例如进行已经满了） */
+  disabled?: boolean;
 };
 
 /** 一排和弦按钮：查调的 7 个调内和弦、和弦进行（同一个和弦可能出现好几次，所以按位置区分） */
-export function ChordStrip({ label, chords, active, onSelect }: Props) {
+export function ChordStrip({ label, chords, active, onSelect, disabled = false }: Props) {
   return (
     <div className="chord-strip" role="group" aria-label={label}>
       {chords.map((c, i) => (
@@ -25,6 +27,7 @@ export function ChordStrip({ label, chords, active, onSelect }: Props) {
           type="button"
           className={`chord-chip${i === active ? ' is-active' : ''}`}
           aria-pressed={i === active}
+          disabled={disabled}
           onClick={() => onSelect(i)}
         >
           {c.top && <small>{c.top}</small>}

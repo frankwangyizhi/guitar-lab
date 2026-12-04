@@ -365,8 +365,12 @@ export function ChordToolPage() {
   const voicings = useMemo(() => searchVoicings(symbol), [symbol]);
   const current = voicings[Math.min(selected, voicings.length - 1)];
 
-  const choose = (pc: number, t: number) => {
+  // 根音、类型分开设，连点两下也不会用到上一次渲染时的旧值
+  const chooseRoot = (pc: number) => {
     setRootPc(pc);
+    setSelected(0);
+  };
+  const chooseType = (t: number) => {
     setTypeIndex(t);
     setSelected(0);
   };
@@ -382,7 +386,7 @@ export function ChordToolPage() {
           label="根音"
           chords={PCS.map((pc) => ({ name: prettyNote(rootName(pc, type)) }))}
           active={rootPc}
-          onSelect={(pc) => choose(pc, typeIndex)}
+          onSelect={chooseRoot}
         />
       </div>
       <div className="picker-row">
@@ -391,7 +395,7 @@ export function ChordToolPage() {
           label="和弦类型"
           chords={CHORD_TYPES.map((t) => ({ name: t.text }))}
           active={typeIndex}
-          onSelect={(t) => choose(rootPc, t)}
+          onSelect={chooseType}
         />
       </div>
       <div className="toolbar">

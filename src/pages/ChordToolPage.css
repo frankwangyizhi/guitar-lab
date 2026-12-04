@@ -1,6 +1,7 @@
-.chord-input {
-  font-size: 18px;
-  width: 160px;
+.chord-name {
+  min-width: 4.5em;
+  font-size: 24px;
+  font-weight: 600;
 }
 .chord-tones {
   display: flex;

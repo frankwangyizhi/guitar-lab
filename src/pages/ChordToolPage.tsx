@@ -1,31 +1,43 @@
 import { useMemo, useState } from 'react';
 import { playNote, strum } from '../audio/engine';
+import { ChordStrip } from '../components/ChordStrip/ChordStrip';
 import { Fretboard } from '../components/Fretboard/Fretboard';
 import { LabelModeToggle } from '../components/LabelModeToggle/LabelModeToggle';
 import { ToolTabs } from '../components/ToolTabs/ToolTabs';
 import { chordToneMarks, voicingMarks } from '../marks';
-import { chordInfo } from '../theory/chords';
+import { CHORD_TYPES, chordInfo, chordSymbolOf, prettyChord, rootName } from '../theory/chords';
 import { intervalLabel, prettyNote } from '../theory/notes';
 import { useProgress } from '../store/useProgress';
 import { voicingPosition, voicingRange } from '../voicings/range';
 import { searchVoicings } from '../voicings/search';
 import './ChordToolPage.css';
 
-const EXAMPLES = ['Gm', 'Cmaj7', 'F#m7b5', 'G/B'];
+const PCS = Array.from({ length: 12 }, (_, pc) => pc);
+/** 默认 G 小三 = Gm */
+const DEFAULT_ROOT = 7;
+const DEFAULT_TYPE = 1;
 
 export function ChordToolPage() {
   const { progress } = useProgress();
   const mode = progress.settings.labelMode;
-  const [input, setInput] = useState('Gm');
+  const [rootPc, setRootPc] = useState(DEFAULT_ROOT);
+  const [typeIndex, setTypeIndex] = useState(DEFAULT_TYPE);
   const [selected, setSelected] = useState(0);
   const [audioError, setAudioError] = useState(false);
 
-  const info = useMemo(() => chordInfo(input), [input]);
-  const voicings = useMemo(() => (info ? searchVoicings(input) : []), [info, input]);
+  const type = CHORD_TYPES[typeIndex];
+  const symbol = chordSymbolOf(rootPc, type);
+  const info = useMemo(() => chordInfo(symbol), [symbol]);
+  const voicings = useMemo(() => searchVoicings(symbol), [symbol]);
   const current = voicings[Math.min(selected, voicings.length - 1)];
 
-  const changeInput = (value: string) => {
-    setInput(value);
+  // 根音、类型分开设，连点两下也不会用到上一次渲染时的旧值
+  const chooseRoot = (pc: number) => {
+    setRootPc(pc);
+    setSelected(0);
+  };
+  const chooseType = (t: number) => {
+    setTypeIndex(t);
     setSelected(0);
   };
   const play = async (ok: Promise<boolean>) => setAudioError(!(await ok));
@@ -34,29 +46,31 @@ export function ChordToolPage() {
     <section className="page">
       <ToolTabs />
       <h1>查和弦</h1>
-      <div className="toolbar">
-        <input
-          className="chord-input"
-          value={input}
-          onChange={(e) => changeInput(e.target.value)}
-          placeholder="输入和弦，如 Gm"
-          aria-label="和弦名"
-          spellCheck={false}
+      <div className="picker-row">
+        <span className="picker-label">根音</span>
+        <ChordStrip
+          label="根音"
+          chords={PCS.map((pc) => ({ name: prettyNote(rootName(pc, type)) }))}
+          active={rootPc}
+          onSelect={chooseRoot}
         />
+      </div>
+      <div className="picker-row">
+        <span className="picker-label">类型</span>
+        <ChordStrip
+          label="和弦类型"
+          chords={CHORD_TYPES.map((t) => ({ name: t.text }))}
+          active={typeIndex}
+          onSelect={chooseType}
+        />
+      </div>
+      <div className="toolbar">
+        <span className="chord-name">{prettyChord(symbol)}</span>
         {current && (
           <button type="button" onClick={() => play(strum(current))}>▶ 扫弦</button>
         )}
         <LabelModeToggle />
       </div>
-
-      {!info && input.trim() !== '' && (
-        <p className="error">
-          认不出 <code>{input}</code>，试试：
-          {EXAMPLES.map((ex) => (
-            <button key={ex} type="button" className="link" onClick={() => changeInput(ex)}>{ex}</button>
-          ))}
-        </p>
-      )}
 
       {info && (
         <>
@@ -66,7 +80,6 @@ export function ChordToolPage() {
                 {prettyNote(n)} <small>{intervalLabel(info.intervals[i])}</small>
               </span>
             ))}
-            {info.bass && <span className="chord-tone">低音 {prettyNote(info.bass)}</span>}
           </p>
 
           <div className="card">
