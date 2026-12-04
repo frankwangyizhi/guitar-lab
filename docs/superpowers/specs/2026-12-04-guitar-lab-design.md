@@ -1,7 +1,7 @@
 # Guitar Lab 设计文档
 
 - 日期：2026-12-04
-- 状态：计划 1（地基、查和弦）、计划 2（课程框架、第 0–3 课）已完成；计划 3 待写
+- 状态：计划 1（地基、查和弦）、计划 2（课程框架、第 0–3 课）、计划 3（查调、和弦进行、第 4–6 课、手机布局、发布）已完成
 - 项目目录：`~/guitar-lab/`
 
 ## 1. 目标与用户
@@ -47,7 +47,7 @@ Vite 配置 `base: './'`，保证打包后的资源用相对路径，能直接�
 
 ## 4. 页面结构
 
-顶部导航：**课程** / **工具**。
+顶部导航：**课程** / **工具**。三个工具页顶部还有一排「查和弦 / 查调 / 和弦进行」切换。
 
 路由：
 - `#/learn/:lessonId/:step?`：课程页（lessonId 为 0–6；step 是从 1 数起的步骤号，或 `practice` 表示练习；`#/learn` 跳到 `#/learn/0`）
@@ -97,15 +97,15 @@ noteAt(pos: FretPos): { midi: number; pc: number }
 positionsOf(pc: number, fretRange?: [number, number]): FretPos[]
 chordInfo(symbol: string): { tonic: string; notes: string[]; intervals: string[]; bass?: string } | null   // 认不出返回 null
 scaleNotes(tonic: string, type: 'major' | 'minor' | 'major pentatonic' | 'minor pentatonic'): string[]
-diatonicChords(tonic: string, mode: 'major' | 'minor'): { roman: string; symbol: string }[]
-romanToChords(romans: string[], key: string): string[] | null
+diatonicChords(tonic: string, mode: 'major' | 'minor'): { roman: string; symbol: string }[]   // 小调用自然小调
+romanToChords(romans: string[], key: string): string[] | null    // 级数相对大调音阶：大写大三、小写小三，后缀 7 maj7 ° °7 ø7，前缀 b ♭ #
+parseProgression(text: string, key: string)   // 第一个记号是级数就整串按级数解析，否则按和弦名；认不出时报出那个记号
+transposeChord(symbol: string, from: string, to: string): string | null   // 换调，斜杠低音一起移
 intervalLabel(ivl: string): string                    // tonal 音程名 → 级数：'3m' → '♭3'，'5A' → '♯5'
 degreeLabel(notePc: number, rootPc: number): string   // 没有和弦上下文时按半音距离：'1' '♭3' '5' '♭7'
 pcOf(note: string): number | null
 prettyNote(name: string): string                      // 'Bb' → 'B♭'
 ```
-
-`diatonicChords` 和 `romanToChords` 到计划 3（查调、进行播放器）再实现。
 
 ### 5.3 voicings/
 
@@ -124,7 +124,7 @@ type Voicing = {
 - 手写大三和弦、小三和弦各 5 个 CAGED 指型，存为相对根音的品位偏移。大三按开放和弦 x32010、x02220、320003、022100、xx0232；小三是 x3101x、x02210、31003x、022000、xx0231（小三的 C 形、G 形去掉第 1 弦，保证任何调都 ≤ 4 根手指）。12 个根音 × 大小三的全部指型都满足搜索的硬性条件（有测试）。还在开放把位（用到空弦）的指型不画横按条，琴枕就是横按；平移出去后能横按才画。
 - `cagedVoicings(tonic, quality)` 把模板平移到目标调，返回至多 5 个 Voicing，按把位从低到高排序。平移后若出现负品则整体上移 12 品；超过 15 品的指型下移 12 品，下移后仍放不下就丢弃。
 - `triadShapes(pcs, strings)`：相邻三根弦上各取一个音、恰好凑齐三和弦的全部组合（跨度 ≤ 4 品），第 2 课的讲解和练习用。
-- 五声音阶 5 个 box、大调音阶 5 个 CAGED 位置同样用模板，`scaleBox(tonic, scale, shape)` 返回该 box 内所有 FretPos。
+- 五声音阶 5 个 box 用模板：每根弦两个音，写成相对同名 CAGED 指型根音的偏移。小调五声按 A minor 的 5 个经典 box 量出来；大调五声的每个 box 就是关系小调里下一个字母的 box（C ↔ A、A ↔ G、G ↔ E、E ↔ D、D ↔ C）。大调音阶的 5 个位置 = 同一位置大调五声 box 所跨的几品里的全部大调音（每根弦 2–3 个）。`scaleBox(tonic, scale, shape)` 返回 `{ chord, positions }`：box 内所有 FretPos 和与它对齐的 CAGED 和弦。开放的 A、E、D 形放不下 box（要用到 -1 品），这时和弦和 box 一起高 12 品，所以 `cagedVoicing` 多一个可选参数 `rootFret`。
 
 **搜索（工具页用）**
 
@@ -142,7 +142,7 @@ type Voicing = {
 
 **进行播放的按法选择**
 
-`pickNearest(candidates, previous)`：在当前和弦的候选按法中，选出平均按弦品位离上一个和弦最近的那个。第一个和弦取得分最高、把位最低的按法。
+`pickNearest(candidates, previous)`：在当前和弦的候选按法中，选出平均按弦品位（不算空弦）离上一个和弦最近的那个，一样近取排在前面的；没有上一个和弦时取第一个（候选按把位从低到高排，第一个就是最低把位）。`nearestChain` 对一串和弦依次这样选。工具页的候选是 `searchVoicings` 的结果；课程里用 CAGED 指型，但平移出开放把位的 C 形、G 形太难按，不参与选择；减三和弦只弹三根相邻的弦。
 
 ### 5.4 audio/
 
@@ -155,11 +155,12 @@ initAudio(): Promise<boolean>   // 在第一次用户点击时调用 Tone.start(
 playNote(pos: FretPos): Promise<boolean>   // 内部先 initAudio；返回 false 时界面提示「无法播放声音」
 strum(v: Voicing, dir?: 'down' | 'up'): Promise<boolean>   // 相邻两弦间隔 25ms
 playSequence(positions: FretPos[]): Promise<boolean>   // 一个接一个弹，间隔 0.45 秒（音程、琶音示范）
-playProgression(voicings: Voicing[], bpm: number, loop: boolean, onChord: (i: number) => void): void
-stop(): void
+playProgression(voicings: (Voicing | null)[], bpm: number, loop: boolean, onChord: (i: number | null) => void): Promise<boolean>   // 不循环时放完调用 onChord(null)
+setTempo(bpm: number): void   // 播放中改速度，马上生效
+stop(): void                  // 停掉进行和所有正在响的音；还没出过声时什么也不做
 ```
 
-- 进行播放：每个和弦一小节（4 拍），每拍下扫一次。默认 80 bpm，范围 40–160。`onChord` 回调让界面同步高亮当前和弦、切换指板显示。
+- 进行播放：每个和弦一小节（4 拍），每拍下扫一次。默认 80 bpm，范围 40–160。`onChord` 回调让界面同步高亮当前和弦、切换指板显示。用 Tone.Transport 排程（位置写成「小节:拍:0」），界面回调用定时器对准声音响起的时刻（不用 Tone.Draw：页面在后台时它会丢掉回调）。课程里演示用 100 bpm，听辨题用 120 bpm。
 
 ### 5.5 Fretboard 组件
 
@@ -202,16 +203,25 @@ type Lesson = {
 type Step = {
   title: string;
   text: string;                       // 讲解：空行分段，段内换行保留，**粗体**
-  controls?: ('play' | 'labelMode' | 'key' | 'quality' | 'shape')[];
+  controls?: ('play' | 'labelMode' | 'key' | 'quality' | 'shape' | 'degree')[];
   init?: Partial<StepState>;          // 进入这一步时覆盖的控件状态（第 3 课第 3 步固定 G minor）
-  view: (ctx: StepContext) => { marks: Mark[]; voicing?: Voicing; fretRange?: [number, number]; sequence?: FretPos[] };
+  view: (ctx: StepContext) => StepView;
 };
 
-type StepState = { tonicPc: number; quality: 'major' | 'minor'; shape: CagedShape };   // 同一课各步之间沿用
+type StepView = {
+  marks: Mark[];
+  voicing?: Voicing;
+  fretRange?: [number, number];
+  sequence?: FretPos[];               // 有值时「播放」按顺序一个个弹，否则扫 voicing
+  caption?: string;                   // 指板上方随控件变化的一行说明
+  progression?: { roman: string; name: string; voicing: Voicing; marks: Mark[] }[];   // 演示一段和弦进行
+};
+
+type StepState = { tonicPc: number; quality: 'major' | 'minor'; shape: CagedShape; degree: number };   // 换步骤、换课时沿用；degree 是大调级数 0–6
 type StepContext = StepState & { tonic: string; labelMode: 'name' | 'degree' };
 ```
 
-`view` 是一个纯函数，根据当前控件状态调用 theory / voicings 算出指板上要画什么；`sequence` 有值时「播放」按顺序一个个弹，否则扫 `voicing`。
+`view` 是一个纯函数，根据当前控件状态调用 theory / voicings 算出指板上要画什么；`sequence` 有值时「播放」按顺序一个个弹，否则扫 `voicing`。有 `progression` 时「播放」按拍子放整段进行，指板跟着换。
 
 | # | 课 | 讲解要点 | 练习 |
 |---|---|---|---|
@@ -238,6 +248,8 @@ type StepContext = StepState & { tonic: string; labelMode: 'name' | 'degree' };
 
 第 0 课的计时游戏：60 秒内找齐目标音的全部位置才算完成，每个音的最高分记在 `bestScores.findNote`（键为音名）。第 3 课每题显示一个按法（点上不写字），第 1、3、5 题问和弦名，第 2、4 题问指型。
 
+第 5 课第 1、3、5 题问某个进行在某个调是哪组和弦，第 2、4 题是听辨题（`ChoiceQuestion.progression` 带一串按法，「听一下」按 120 bpm 播放，不显示指板）。第 6 课每题显示一个 CAGED 和弦指型，要点出 box 的全部 12 个音，和弦音也要点。
+
 ## 8. 工具页
 
 **查和弦** `#/tools/chord`
@@ -247,12 +259,12 @@ type StepContext = StepState & { tonic: string; labelMode: 'name' | 'degree' };
 
 **查调** `#/tools/key`
 - 选主音 + 大调/小调。
-- 一排 7 个调内和弦按钮（显示级数和和弦名），点击 → 大指板显示该和弦最低把位按法 + 扫弦。
+- 一排 7 个调内和弦按钮（显示级数和和弦名），点击 → 大指板显示该和弦最低把位按法 + 扫弦。再点一次回到音阶。
 - 大指板默认显示整条琴颈上的调内音阶音，可切换五声音阶。
 
 **和弦进行播放器** `#/tools/progression`
 - 输入和弦名序列（`Am F C G`）或级数序列（`vi IV I V`）+ 调。第一个记号是罗马数字（i–vii 或 I–VII，可带 `b`/`♭` 前缀和 `7`、`°` 等后缀）时整串按级数解析，否则按和弦名解析。
-- 速度滑块、循环开关、播放/停止、「换调」下拉。
+- 速度滑块（播放中拖动马上生效）、循环开关（播放中不能改）、播放/停止。「调」下拉兼做换调：输入级数时只换调，输入和弦名时把整串和弦一起移过去。
 - 播放时高亮当前和弦，大指板显示 `pickNearest` 选出的按法。
 
 ## 9. 数据与状态
