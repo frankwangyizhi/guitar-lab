@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sequenceEvents, strumEvents, STRUM_GAP_SEC } from './schedule';
+import { clampBpm, progressionBeats, sequenceEvents, strumEvents, STRUM_GAP_SEC } from './schedule';
 
 const C = { frets: [null, 3, 2, 0, 1, 0], rootString: 1 };
 
@@ -23,5 +23,25 @@ describe('sequenceEvents', () => {
       { string: 0, midi: 43, offsetSec: 0 },
       { string: 1, midi: 47, offsetSec: 0.5 },
     ]);
+  });
+});
+
+describe('progressionBeats', () => {
+  it('每个和弦一小节 4 拍，位置写成 小节:拍:0', () => {
+    const beats = progressionBeats(2);
+    expect(beats).toHaveLength(8);
+    expect(beats[0]).toEqual({ chord: 0, beat: 0, at: '0:0:0' });
+    expect(beats[5]).toEqual({ chord: 1, beat: 1, at: '1:1:0' });
+  });
+  it('没有和弦就没有拍子', () => {
+    expect(progressionBeats(0)).toEqual([]);
+  });
+});
+
+describe('clampBpm', () => {
+  it('限制在 40–160 并取整', () => {
+    expect(clampBpm(20)).toBe(40);
+    expect(clampBpm(200)).toBe(160);
+    expect(clampBpm(99.6)).toBe(100);
   });
 });

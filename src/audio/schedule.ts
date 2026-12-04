@@ -25,3 +25,25 @@ export const SEQUENCE_GAP_SEC = 0.45;
 export function sequenceEvents(positions: FretPos[], gapSec = SEQUENCE_GAP_SEC): NoteEvent[] {
   return positions.map((p, i) => ({ string: p.string, midi: noteAt(p).midi, offsetSec: i * gapSec }));
 }
+
+/** 和弦进行：每个和弦一小节，每拍下扫一次 */
+export const BEATS_PER_CHORD = 4;
+export const BPM_MIN = 40;
+export const BPM_MAX = 160;
+export const BPM_DEFAULT = 80;
+
+export function clampBpm(bpm: number): number {
+  return Math.min(BPM_MAX, Math.max(BPM_MIN, Math.round(bpm)));
+}
+
+/** 进行里的一拍：第几个和弦、和弦里第几拍、在 Tone.Transport 上的位置（'小节:拍:十六分'） */
+export type Beat = { chord: number; beat: number; at: string };
+
+/** 第 i 个和弦占第 i 小节（从 0 数） */
+export function progressionBeats(chordCount: number): Beat[] {
+  const beats: Beat[] = [];
+  for (let chord = 0; chord < chordCount; chord++) {
+    for (let beat = 0; beat < BEATS_PER_CHORD; beat++) beats.push({ chord, beat, at: `${chord}:${beat}:0` });
+  }
+  return beats;
+}

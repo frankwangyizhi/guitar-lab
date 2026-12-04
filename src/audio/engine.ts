@@ -2,7 +2,7 @@ import * as Tone from 'tone';
 import { noteAt, STRING_COUNT, type FretPos } from '../theory/fretboard';
 import type { Voicing } from '../voicings/types';
 import { SAMPLE_BASE_URL, SAMPLE_FILES } from './samples';
-import { sequenceEvents, strumEvents } from './schedule';
+import { clampBpm, progressionBeats, sequenceEvents, strumEvents } from './schedule';
 
 /** 六根弦一起响时留出余量，再由限幅器兜底 */
 const VOLUME_DB = -8;
@@ -75,7 +75,62 @@ export async function playSequence(positions: FretPos[]): Promise<boolean> {
   return true;
 }
 
+/**
+ * 播放一串和弦：每个和弦一小节（4 拍），每拍下扫一次；null 的那一小节不出声。
+ * onChord(i) 在第 i 个和弦响起时调用（和声音同步，用来高亮、换指板）；不循环时放完调用 onChord(null)。
+ * 再次调用会先停掉正在播的。
+ */
+export async function playProgression(
+  voicings: (Voicing | null)[],
+  bpm: number,
+  loop: boolean,
+  onChord: (i: number | null) => void,
+): Promise<boolean> {
+  if (!(await initAudio())) return false;
+  stop();
+  const transport = Tone.getTransport();
+  const draw = Tone.getDraw();
+  transport.bpm.value = clampBpm(bpm);
+  for (const b of progressionBeats(voicings.length)) {
+    const v = voicings[b.chord];
+    transport.schedule((time) => {
+      if (v) for (const e of strumEvents(v, 'down')) pluck(e.string, e.midi, time + e.offsetSec);
+      if (b.beat === 0) draw.schedule(() => onChord(b.chord), time);
+    }, b.at);
+  }
+  const end = `${voicings.length}:0:0`;
+  if (loop) {
+    transport.loopStart = 0;
+    transport.loopEnd = end;
+    transport.loop = true;
+  } else {
+    // 放完只停走带，最后一个和弦让它自然响完
+    transport.schedule((time) => draw.schedule(() => {
+      haltTransport();
+      onChord(null);
+    }, time), end);
+  }
+  transport.start('+0.05');
+  return true;
+}
+
+/** 播放中改速度，马上生效 */
+export function setTempo(bpm: number): void {
+  if (sampler) Tone.getTransport().bpm.value = clampBpm(bpm);
+}
+
+function haltTransport(): void {
+  const transport = Tone.getTransport();
+  transport.stop();
+  transport.cancel(0);
+  transport.loop = false;
+  Tone.getDraw().cancel(0);
+}
+
+/** 停掉和弦进行和所有正在响的音。还没出过声时什么也不做（也免得在用户点击前创建 AudioContext） */
 export function stop(): void {
-  sampler?.releaseAll();
+  if (!sampler) return;
+  haltTransport();
+  sampler.releaseAll();
   ringing.fill(null);
 }
