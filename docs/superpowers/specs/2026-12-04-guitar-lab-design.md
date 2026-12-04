@@ -1,0 +1,296 @@
+# Guitar Lab 设计文档
+
+- 日期：2026-12-04
+- 状态：设计已确认，待写实现计划
+- 项目目录：`~/guitar-lab/`
+
+## 1. 目标与用户
+
+一个可互动的吉他乐理学习网页，核心是**把乐理和指板对上号**。
+
+用户画像：已经能弹唱、横按没问题，但不清楚和弦为什么这样组成、指板上的音不熟。数学背景好，可以接受「音 = 模 12 的整数」这种讲法。
+
+成功标准：
+- 输入或选择一个和弦（如 G minor），能在指板上看到它的多个按法（CAGED 五个位置），能听到声音。
+- 跟着 7 课主线走完后，能说出任意大调的调内和弦、认出常见和弦进行套路、在指板上找到音程形状和五声音阶 box。
+
+## 2. 范围
+
+**这一版做：**
+- 7 课课程主线（每课讲解步骤 + 练习）
+- 工具页：查和弦、查调、和弦进行播放器
+- 合成拨弦音色发声
+- 浏览器本地进度保存
+- 电脑优先，手机可用（横向滚动指板）
+
+**这一版不做：**
+- 扫弦节奏型
+- 听音辨音程（练耳）、错题本、难度自适应
+- 登录、云端同步进度
+- 麦克风识别用户弹的音
+- 标准调弦（EADGBE）以外的调弦
+
+## 3. 技术栈
+
+| 用途 | 选择 |
+|---|---|
+| 构建 | Vite |
+| 界面 | React + TypeScript |
+| 路由 | react-router 的 HashRouter（发布成静态文件时不需要服务器改写路径） |
+| 乐理（音名拼写、和弦/音阶/音程） | tonal |
+| 发声 | Tone.js（PluckSynth，Karplus-Strong 拨弦） |
+| 样式 | 普通 CSS + CSS 变量，每个组件一个 CSS 文件，不引 Tailwind |
+| 测试 | Vitest |
+| 版本管理 | 本地 git，每完成一个开发步骤提交一次 |
+
+Vite 配置 `base: './'`，保证打包后的资源用相对路径，能直接作为静态文件发布。
+
+## 4. 页面结构
+
+顶部导航：**课程** / **工具**。
+
+路由：
+- `#/learn/:lessonId/:step?`：课程页（lessonId 为 0–6）
+- `#/tools/chord`：查和弦
+- `#/tools/key`：查调
+- `#/tools/progression`：和弦进行播放器
+- 默认路由 `#/` 跳到 `#/learn/0`
+
+课程页布局（电脑端）：左侧课程目录（已完成打勾），右侧依次是讲解文字、横向铺满的指板（0–15 品）、控制栏（播放、音名/级数切换、调选择），底部是上一步/下一步。
+
+手机端（宽度 < 768px）：目录收成顶部下拉菜单，指板容器横向滚动，其余内容纵向排列。
+
+## 5. 模块设计
+
+```
+src/
+├── theory/        乐理计算（纯函数）
+├── voicings/      按法生成（纯函数）
+├── audio/         发声
+├── components/
+│   └── Fretboard/ 指板组件（只负责画和点击）
+├── exercises/     两种通用题型组件
+├── lessons/       课程内容（每课一个文件）
+├── pages/         课程页、三个工具页
+└── store/         进度保存
+```
+
+依赖方向：`pages → lessons / exercises → components + theory + voicings + audio`。`theory` 和 `voicings` 不依赖任何界面代码；`Fretboard` 不依赖 `theory`。
+
+### 5.1 通用约定
+
+- **弦的编号**：`string` 取 0–5，**0 = 第 6 弦（低音 E），5 = 第 1 弦（高音 E）**。
+- **显示方向**：指板图上高音 E 在最上面，和六线谱方向一致。
+- **品**：`fret` 取 0–15，0 为空弦。
+- **音高**：内部用 MIDI 数字计算，标准调弦空弦为 `[40, 45, 50, 55, 59, 64]`。pitch class = `midi mod 12`。
+- **音名拼写**：显示给用户的音名一律通过 tonal 按调/和弦上下文拼写（Gm 显示 B♭ 而不是 A♯）。
+
+### 5.2 theory/
+
+封装 tonal，加上吉他相关函数。对外接口：
+
+```ts
+type FretPos = { string: number; fret: number };
+
+noteAt(pos: FretPos): { midi: number; pc: number }
+positionsOf(pc: number, fretRange?: [number, number]): FretPos[]
+chordInfo(symbol: string): { tonic: string; notes: string[]; intervals: string[]; bass?: string } | null   // 认不出返回 null
+scaleNotes(tonic: string, type: 'major' | 'minor' | 'major pentatonic' | 'minor pentatonic'): string[]
+diatonicChords(tonic: string, mode: 'major' | 'minor'): { roman: string; symbol: string }[]
+romanToChords(romans: string[], key: string): string[] | null
+degreeLabel(notePc: number, rootPc: number, context): string   // 如 '1' '♭3' '5' '♭7'
+```
+
+### 5.3 voicings/
+
+统一输出格式：
+
+```ts
+type Voicing = {
+  frets: (number | null)[];   // 长度 6，按弦编号 0–5；null = 不弹
+  rootString: number;         // 根音（或斜杠和弦低音）所在的弦
+  shape?: 'C' | 'A' | 'G' | 'E' | 'D';   // 仅模板来源有
+  barre?: { fret: number; fromString: number; toString: number };
+};
+```
+
+**模板（课程用）**
+- 手写大三和弦、小三和弦各 5 个 CAGED 指型，存为相对根音的品位偏移。
+- `cagedVoicings(tonic, quality)` 把模板平移到目标调，返回至多 5 个 Voicing，按把位从低到高排序。平移后若出现负品则整体上移 12 品；超过 15 品的指型下移 12 品，下移后仍放不下就丢弃。
+- 五声音阶 5 个 box、大调音阶 5 个 CAGED 位置同样用模板，`scaleBox(tonic, scale, shape)` 返回该 box 内所有 FretPos。
+
+**搜索（工具页用）**
+
+`searchVoicings(symbol): Voicing[]`
+- 窗口：起始品 `p` 从 0 到 12，每个窗口覆盖 `p` 到 `p+3` 共 4 品。空弦只在 `p ≤ 3` 时允许。
+- 每根弦在窗口内选一个品或不弹，枚举所有组合。
+- 硬性条件：
+  1. 包含全部和弦音；七和弦及以上允许省略纯五度。
+  2. 最低发声的音 = 根音；斜杠和弦则 = 斜杠后的低音。
+  3. 至少 4 根弦发声。
+  4. 低音一侧可以连续若干根弦不弹；在最低发声弦之上，不弹的弦最多 1 根。
+  5. 需要的手指 ≤ 4。窗口内最低按弦品如果出现在多根弦上，且这几根弦之间没有空弦，可以视为横按，只算 1 根手指。
+- 打分：手指越少、品位跨度越小、发声弦越多，得分越高。具体权重用测试样例校准：C、G、D、A、E、Am、Em、Dm 的标准开放和弦必须排在 `p = 0` 窗口的第 1 名；F、Bm 的标准横按必须出现在结果里。
+- 去重后按起始品从低到高排序，最多返回 12 个。
+
+**进行播放的按法选择**
+
+`pickNearest(candidates, previous)`：在当前和弦的候选按法中，选出平均按弦品位离上一个和弦最近的那个。第一个和弦取得分最高、把位最低的按法。
+
+### 5.4 audio/
+
+- 6 个 PluckSynth 实例，一根弦一个，各自独立发声。
+- 接口：
+
+```ts
+initAudio(): Promise<boolean>   // 在第一次用户点击时调用 Tone.start()；失败返回 false
+playNote(pos: FretPos): void
+strum(v: Voicing, dir: 'down' | 'up'): void   // 相邻两弦间隔 25ms
+playProgression(voicings: Voicing[], bpm: number, loop: boolean, onChord: (i: number) => void): void
+stop(): void
+```
+
+- 进行播放：每个和弦一小节（4 拍），每拍下扫一次。默认 80 bpm，范围 40–160。`onChord` 回调让界面同步高亮当前和弦、切换指板显示。
+
+### 5.5 Fretboard 组件
+
+SVG 绘制，只负责显示和点击。
+
+```ts
+type Mark = {
+  id: string;            // 用于动画：同一 id 的点在两次渲染间滑动
+  pos: FretPos;
+  label: string;         // 由调用方决定显示音名还是级数
+  role: 'root' | 'third' | 'fifth' | 'seventh' | 'other' | 'target' | 'correct' | 'wrong' | 'missed';
+};
+
+type FretboardProps = {
+  marks: Mark[];
+  fretRange?: [number, number];   // 默认 [0, 15]
+  voicing?: Voicing;              // 显示按法时画出不弹的弦（×）和横按条
+  onPositionClick?: (pos: FretPos) => void;
+};
+```
+
+- 每种 role 一种固定颜色：根音、三音、五音、七音各有专属颜色，整站统一。
+- 动画：点的位置用 `transform: translate()` + CSS transition（300ms）。React 按 `id` 复用元素，切换 CAGED 指型时同一角色的点会从旧位置滑到新位置。
+- 品位标记点：3、5、7、9、15 品单点，12 品双点。
+- 「音名 / 级数」切换不在组件内部，由页面决定 `label` 内容，设置存在 store 里全站共享。
+
+## 6. 课程
+
+课程内容写在 `src/lessons/NN-name.ts`，每个文件导出：
+
+```ts
+type Lesson = {
+  id: number;
+  title: string;
+  steps: Step[];
+  exercise: ExerciseSpec;
+};
+
+type Step = {
+  text: string;                       // 讲解，支持粗体和换行
+  controls?: ('play' | 'labelMode' | 'key' | 'quality' | 'shape')[];
+  view: (ctx: StepContext) => { marks: Mark[]; voicing?: Voicing; fretRange?: [number, number] };
+};
+```
+
+`view` 是一个小函数，根据当前控件状态（调、大/小三、指型等）调用 theory / voicings 算出指板上要画什么。
+
+| # | 课 | 讲解要点 | 练习 |
+|---|---|---|---|
+| 0 | 指板地图 | 12 个音名、全音/半音、各弦空弦音、同一个音在指板上反复出现 | 60 秒内点出 0–12 品所有的某个音（目标音可选），计分 = 找对数 − 点错数，记录每个音的最高分 |
+| 1 | 音程形状 | 八度、纯五度、纯四度、大/小三度在指板上的固定形状；G 和 B 弦之间形状会错一品 | 给一个根音位置，点出指定音程。按 pitch class 判对，八度题不能点根音本身 |
+| 2 | 三和弦 | 大三 = 1 3 5，小三 = 1 ♭3 5；大小三只差三音半音 | 给和弦名和三根相邻的弦，每根弦点一个音，三个音必须恰好覆盖和弦的三个音 |
+| 3 | CAGED | 同一和弦的 5 个指型首尾相接铺满琴颈；用 G minor 做主例 | 显示一个按法，两道四选一：这是什么和弦？这是哪个形（C/A/G/E/D）？ |
+| 4 | 调内和弦 | 大调音阶 → 在每个音上叠三度 → I ii iii IV V vi vii° | 四选一：「某调的第 N 级和弦是什么？」 |
+| 5 | 和弦进行 | I–V–vi–IV、vi–IV–I–V、ii–V–I、卡农（I–V–vi–iii–IV–I–IV–V）、12 小节布鲁斯；为什么好听（属到主的解决、共同音） | ① 听一段随机调的进行，四选一辨认套路；② 四选一：「I–V–vi–IV 在 E 调是哪组和弦？」 |
+| 6 | 音阶指型 | 五声音阶 5 个 box、大调音阶 5 个位置，每个 box 对应一个 CAGED 指型 | 给一个 CAGED 和弦指型，点出它所在位置的五声音阶 box 全部音（大三和弦配大调五声，小三和弦配小调五声） |
+
+## 7. 练习题型
+
+只有两种通用组件，题目由各课的 `ExerciseSpec` 随机生成：
+
+1. **FretboardQuiz（点指板）**
+   - 题目给出一组正确位置，或者判定函数 `(clicked: FretPos[]) => Verdict`。
+   - 点击后立刻反馈：对 → `correct` 色；错 → `wrong` 色，同时在点上显示这里实际是什么音。
+   - 提交后，漏掉的正确位置以 `missed` 样式（虚线圈）显示。
+2. **ChoiceQuiz（四选一）**
+   - 选完立刻显示对错，再给一句解释（例如「D 大调的 vi 是 Bm：B D F♯，B 到 D 是小三度」）。
+
+每轮 5 题（第 0 课的计时游戏除外）。一轮答对 ≥ 4 题，该课标记为完成。
+
+## 8. 工具页
+
+**查和弦** `#/tools/chord`
+- 输入框接受 tonal 能解析的和弦符号，包括斜杠和弦（`G/B`）。
+- 显示组成音及级数（`G 1 · B♭ ♭3 · D 5`）。
+- 显示 `searchVoicings` 结果的小卡片列表（迷你指板图 + 起始品）。点卡片 → 大指板显示该按法 + 扫弦一次。
+
+**查调** `#/tools/key`
+- 选主音 + 大调/小调。
+- 一排 7 个调内和弦按钮（显示级数和和弦名），点击 → 大指板显示该和弦最低把位按法 + 扫弦。
+- 大指板默认显示整条琴颈上的调内音阶音，可切换五声音阶。
+
+**和弦进行播放器** `#/tools/progression`
+- 输入和弦名序列（`Am F C G`）或级数序列（`vi IV I V`）+ 调。第一个记号是罗马数字（i–vii 或 I–VII，可带 `b`/`♭` 前缀和 `7`、`°` 等后缀）时整串按级数解析，否则按和弦名解析。
+- 速度滑块、循环开关、播放/停止、「换调」下拉。
+- 播放时高亮当前和弦，大指板显示 `pickNearest` 选出的按法。
+
+## 9. 数据与状态
+
+localStorage 键 `guitar-lab:v1`：
+
+```ts
+{
+  completedLessons: number[];
+  bestScores: { findNote: Record<string, number> };   // 键为音名
+  settings: { labelMode: 'name' | 'degree'; lastKey: string };
+}
+```
+
+读写都包在 try/catch 里；读失败或解析失败就用默认值。
+
+## 10. 出错处理
+
+| 情况 | 处理 |
+|---|---|
+| 和弦名或级数解析失败 | 输入框下方提示「认不出 `xxx`」，附 3 个格式示例；页面其余部分不变 |
+| `searchVoicings` 无结果 | 指板上标出该和弦所有音的全部位置，并提示「没找到 4 品内好按的按法」 |
+| 音频初始化失败 | 控制栏显示一行「无法播放声音」，其他功能正常 |
+| localStorage 不可用 | 静默降级为不保存进度 |
+| 路由 lessonId 越界 | 跳回 `#/learn/0` |
+
+## 11. 测试
+
+`theory/` 与 `voicings/` 用 Vitest 写单元测试，至少覆盖：
+- `noteAt({string: 0, fret: 3})` 是 G；`positionsOf(C)` 在 0–12 品共 6 个位置（每根弦 1 个）；`positionsOf(E)` 在 0–12 品共 8 个位置（两根 E 弦各有空弦和 12 品两个）。
+- `chordInfo('Gm')` 的音为 G B♭ D；`chordInfo('xyz')` 返回 null。
+- `diatonicChords('G', 'major')` 第 6 个是 Em；`diatonicChords('D', 'major')` 第 7 个是 C♯dim。
+- `cagedVoicings('G', 'minor')` 返回 5 个按法，每个只含 G、B♭、D，且每个都满足 5.3 的硬性条件。
+- `searchVoicings`：5.3 列出的开放和弦、横按样例。
+- `searchVoicings('G/B')` 的每个结果最低音都是 B。
+- `romanToChords(['vi','IV','I','V'], 'C')` 为 Am F C G。
+
+界面部分：每个开发步骤结束时在浏览器里实际操作一遍，确认无控制台报错。
+
+## 12. 开发顺序
+
+| 步 | 内容 | 验收 |
+|---|---|---|
+| 1 | Vite 项目 + Fretboard + theory + 测试 | 临时页面上指板能标出任意音和音阶，测试通过 |
+| 2 | audio + 按法搜索 + 查和弦工具 | 输入任意和弦能看到按法、听到声音 |
+| 3 | 课程框架 + 两种题型 + store + 第 0–2 课 | 前三课能完整学完、练完，进度刷新后仍在 |
+| 4 | CAGED 模板 + 滑动动画 + 第 3 课 | G minor 五个指型能滑动切换 |
+| 5 | 查调 + 进行播放器 + 第 4–5 课 | 进行能循环播放，指板跟随切换 |
+| 6 | 音阶 box 模板 + 第 6 课 | 7 课全部可用 |
+| 7 | 手机布局 + `npm run build` + 发布 | 手机上能打开并使用 |
+
+每一步结束提交一次 git。
+
+## 13. 发布与代码托管
+
+- 本地：`npm run dev` 开发，`npm run build` 生成 `dist/`。
+- 发布：把 `dist/` 发布成 Claude 私人 Artifact 链接，电脑和手机都能打开；以后有更新就重新发布。
+- GitHub：非必需。等用户决定要做异地备份或作品集展示时，再建仓库推送（默认私有）。
