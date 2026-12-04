@@ -1,7 +1,7 @@
 # Guitar Lab 设计文档
 
 - 日期：2026-12-04
-- 状态：计划 1（地基、查和弦）、计划 2（课程框架、第 0–3 课）、计划 3（查调、和弦进行、第 4–6 课、手机布局、发布）已完成
+- 状态：计划 1（地基、查和弦）、计划 2（课程框架、第 0–3 课）、计划 3（查调、和弦进行、第 4–6 课、手机布局、发布）、计划 4（工具页改成点选）已完成
 - 项目目录：`~/guitar-lab/`
 
 ## 1. 目标与用户
@@ -99,8 +99,11 @@ chordInfo(symbol: string): { tonic: string; notes: string[]; intervals: string[]
 scaleNotes(tonic: string, type: 'major' | 'minor' | 'major pentatonic' | 'minor pentatonic'): string[]
 diatonicChords(tonic: string, mode: 'major' | 'minor'): { roman: string; symbol: string }[]   // 小调用自然小调
 romanToChords(romans: string[], key: string): string[] | null    // 级数相对大调音阶：大写大三、小写小三，后缀 7 maj7 ° °7 ø7，前缀 b ♭ #
-parseProgression(text: string, key: string)   // 第一个记号是级数就整串按级数解析，否则按和弦名；认不出时报出那个记号
-transposeChord(symbol: string, from: string, to: string): string | null   // 换调，斜杠低音一起移
+MAJOR_SEVENTHS: readonly string[]                    // Imaj7 ii7 iii7 IVmaj7 V7 vi7 viiø7
+CHORD_TYPES: readonly ChordType[]                    // 查和弦页的 12 种类型
+chordSymbolOf(pc: number, type: ChordType): string   // 根音拼法跟着类型：小三一类用 C♯ G♯，其余用 D♭ A♭
+prettyChord(symbol: string): string                  // 'Bbm7b5' → 'B♭m7♭5'
+PATTERNS: readonly Pattern[]                         // 5 个常用套路（theory/progressions.ts），第 5 课和进行页共用
 intervalLabel(ivl: string): string                    // tonal 音程名 → 级数：'3m' → '♭3'，'5A' → '♯5'
 degreeLabel(notePc: number, rootPc: number): string   // 没有和弦上下文时按半音距离：'1' '♭3' '5' '♭7'
 pcOf(note: string): number | null
@@ -253,7 +256,7 @@ type StepContext = StepState & { tonic: string; labelMode: 'name' | 'degree' };
 ## 8. 工具页
 
 **查和弦** `#/tools/chord`
-- 输入框接受 tonal 能解析的和弦符号，包括斜杠和弦（`G/B`）。
+- 点选：根音一排 12 个按钮，类型一排 12 个（大三、小三、7、maj7、m7、sus2、sus4、add9、dim、dim7、aug、m7♭5）。不打字，不支持斜杠和弦。
 - 显示组成音及级数（`G 1 · B♭ ♭3 · D 5`）。
 - 显示 `searchVoicings` 结果的小卡片列表（迷你指板图 + 起始品）。点卡片 → 大指板显示该按法 + 扫弦一次。
 
@@ -263,8 +266,8 @@ type StepContext = StepState & { tonic: string; labelMode: 'name' | 'degree' };
 - 大指板默认显示整条琴颈上的调内音阶音，可切换五声音阶。
 
 **和弦进行播放器** `#/tools/progression`
-- 输入和弦名序列（`Am F C G`）或级数序列（`vi IV I V`）+ 调。第一个记号是罗马数字（i–vii 或 I–VII，可带 `b`/`♭` 前缀和 `7`、`°` 等后缀）时整串按级数解析，否则按和弦名解析。
-- 速度滑块（播放中拖动马上生效）、循环开关（播放中不能改）、播放/停止。「调」下拉兼做换调：输入级数时只换调，输入和弦名时把整串和弦一起移过去。
+- 选调；点「套路」（第 5 课的 5 个）换一整串，或者点「加和弦」（调内三和弦 / 七和弦，可切换）接到最后；「⌫ 删最后一个」「清空」；最多 16 个。进行按级数存，换调整串跟着移。
+- 速度滑块（播放中拖动马上生效）、循环开关（播放中不能改）、播放/停止。
 - 播放时高亮当前和弦，大指板显示 `pickNearest` 选出的按法。
 
 ## 9. 数据与状态
@@ -317,6 +320,7 @@ React 里通过 `ProgressProvider` + `useProgress()` 共享，`update(fn)` 更�
 | 5 | 查调 + 进行播放器 + 第 4–5 课 | 进行能循环播放，指板跟随切换 |
 | 6 | 音阶 box 模板 + 第 6 课 | 7 课全部可用 |
 | 7 | 手机布局 + `npm run build` + 发布 | 手机上能打开并使用 |
+| 8 | 工具页改成点选（计划 4，设计见 `docs/superpowers/specs/2026-12-04-chord-pickers-design.md`） | 查和弦、和弦进行两页不用打字，重新发布 |
 
 每一步结束提交一次 git。
 
