@@ -1,0 +1,16 @@
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.segmented button {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 6px 14px;
+}
+.segmented button.is-active {
+  background: var(--accent);
+  color: #1c1a17;
+}
