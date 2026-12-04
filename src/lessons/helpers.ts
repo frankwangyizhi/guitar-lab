@@ -8,6 +8,7 @@ import { romanToChords } from '../theory/keys';
 import { pcOf, prettyNote, type Quality } from '../theory/notes';
 import { cagedVoicing, cagedVoicings } from '../voicings/caged';
 import { nearestChain } from '../voicings/nearest';
+import { scaleBox, type BoxScale, type ScaleBox } from '../voicings/scaleBoxes';
 import { triadShapes } from '../voicings/triads';
 import type { CagedShape, Voicing } from '../voicings/types';
 import type { ProgressionChord } from './types';
@@ -99,4 +100,11 @@ export function progressionChords(romans: string[], key: string, mode: LabelMode
     if (!voicing) throw new Error(`${symbol} 没有按法`);
     return { roman: romans[i], name: prettyNote(symbol), voicing, marks: voicingMarks(voicing, infos[i], mode) };
   });
+}
+
+/** 音阶 box；模板保证 12 个根音 × 三种音阶 × 5 个形都放得下 */
+export function mustBox(tonic: string, scale: BoxScale, shape: CagedShape): ScaleBox {
+  const box = scaleBox(tonic, scale, shape);
+  if (!box) throw new Error(`${tonic} ${scale} 的 ${shape} 形 box 放不进指板`);
+  return box;
 }

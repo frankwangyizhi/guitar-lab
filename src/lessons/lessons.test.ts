@@ -297,3 +297,43 @@ describe('第 5 课 和弦进行', () => {
     }
   });
 });
+
+describe('第 6 课 音阶指型', () => {
+  it('第 1 步：G 大调五声铺满琴颈，主音标红', () => {
+    const v = view(6, 0);
+    expect(v.caption).toBe('G 大调五声：G A B D E');
+    expect(new Set(v.marks.map((m) => m.label))).toEqual(new Set(['G', 'A', 'B', 'D', 'E']));
+    expect(v.marks.filter((m) => m.role === 'root').every((m) => m.label === 'G')).toBe(true);
+  });
+  it('第 2 步：A 小调五声 E 形，5 品 Am 横按上的点按和弦上色，其余灰色', () => {
+    const v = view(6, 1, { tonicPc: 9, quality: 'minor', tonic: 'A' });
+    expect(v.marks.map((m) => [m.pos.string, m.pos.fret, m.role])).toEqual([
+      [0, 5, 'root'], [0, 8, 'other'], [1, 5, 'other'], [1, 7, 'fifth'], [2, 5, 'other'], [2, 7, 'root'],
+      [3, 5, 'third'], [3, 7, 'other'], [4, 5, 'fifth'], [4, 8, 'other'], [5, 5, 'root'], [5, 8, 'other'],
+    ]);
+    expect(v.caption).toBe('E 形 · 5–8 品');
+  });
+  it('第 2 步：切换指型时点的 id 不变（弦-第几个），点沿弦滑到下一个 box', () => {
+    const ids = (shape: 'E' | 'D') => view(6, 1, { shape }).marks.map((m) => m.id);
+    expect(ids('E')).toEqual(ids('D'));
+  });
+  it('第 3 步：G 大调音阶 E 形，五声之外的 C 和 F♯ 是紫色', () => {
+    const v = view(6, 2);
+    expect(v.marks).toHaveLength(17);
+    expect(v.marks.filter((m) => m.role === 'seventh').map((m) => [m.pos.string, m.pos.fret, m.label])).toEqual([
+      [0, 2, 'F♯'], [1, 3, 'C'], [2, 4, 'F♯'], [3, 5, 'C'], [5, 2, 'F♯'],
+    ]);
+  });
+  it('练习：要点 12 个；点到 box 外面算错', () => {
+    for (let seed = 1; seed <= 50; seed++) {
+      const q = question(6, seed);
+      if (q.kind !== 'fretboard') throw new Error('第 6 课应该是点指板题');
+      expect(q.picks).toBe(12);
+      const box = q.check([]).missed;
+      const outside = [0, 1, 2, 3, 4, 5, 6].map((d) => ({ string: 0, fret: box[0].fret + d })).find(
+        (p) => p.fret <= 15 && !box.some((b) => b.string === p.string && b.fret === p.fret),
+      )!;
+      expect(q.check([box[0], outside]).each).toEqual([true, false]);
+    }
+  });
+});
