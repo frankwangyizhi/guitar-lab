@@ -1,4 +1,4 @@
-/** 常用和弦进行套路，级数相对大调。第 5 课和和弦进行工具页共用 */
+/** 常用和弦进行套路，级数相对大调。第 6 课和和弦进行工具页共用 */
 export type Pattern = { name: string; romans: string[] };
 
 export const POP: Pattern = { name: 'I–V–vi–IV', romans: ['I', 'V', 'vi', 'IV'] };

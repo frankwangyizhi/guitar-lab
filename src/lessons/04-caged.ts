@@ -63,8 +63,8 @@ function cagedQuestion(rng: Rng, index: number): ChoiceQuestion {
   };
 }
 
-export const lesson3: Lesson = {
-  id: 3,
+export const lesson4: Lesson = {
+  id: 4,
   title: 'CAGED',
   summary: '同一个和弦的五个指型',
   steps: [

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_PROGRESS, loadProgress, saveProgress, STORAGE_KEY, withFindNoteScore, withLessonComplete,
+  DEFAULT_PROGRESS, LEGACY_KEY, loadProgress, saveProgress, STORAGE_KEY, withFindNoteScore, withLessonComplete,
 } from './progress';
 
 function memoryStorage(initial: Record<string, string> = {}) {
@@ -15,6 +15,26 @@ function memoryStorage(initial: Record<string, string> = {}) {
 }
 
 describe('progress store', () => {
+  it('存储键是 v2', () => {
+    expect(STORAGE_KEY).toBe('guitar-lab:v2');
+    expect(LEGACY_KEY).toBe('guitar-lab:v1');
+  });
+  it('只有旧键时读旧进度，第 3 课及以后的课号加 1（中间插了「和弦类型」）', () => {
+    const s = memoryStorage({ [LEGACY_KEY]: JSON.stringify({ ...DEFAULT_PROGRESS, completedLessons: [0, 2, 3, 6] }) });
+    expect(loadProgress(s).completedLessons).toEqual([0, 2, 4, 7]);
+  });
+  it('新键在的时候不看旧键', () => {
+    const s = memoryStorage({
+      [STORAGE_KEY]: JSON.stringify({ ...DEFAULT_PROGRESS, completedLessons: [3] }),
+      [LEGACY_KEY]: JSON.stringify({ ...DEFAULT_PROGRESS, completedLessons: [0, 1] }),
+    });
+    expect(loadProgress(s).completedLessons).toEqual([3]);
+  });
+  it('保存只写新键', () => {
+    const s = memoryStorage();
+    saveProgress(DEFAULT_PROGRESS, s);
+    expect(Object.keys(s.data)).toEqual([STORAGE_KEY]);
+  });
   it('没有存储时返回默认值', () => {
     expect(loadProgress(undefined)).toEqual(DEFAULT_PROGRESS);
   });

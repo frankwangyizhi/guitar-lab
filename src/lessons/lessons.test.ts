@@ -5,9 +5,9 @@ import { makeRound } from '../exercises/round';
 import type { Question } from '../exercises/types';
 import { MAX_FRET, noteAt, STRING_COUNT, type FretPos } from '../theory/fretboard';
 import { lowestFret } from '../theory/intervals';
-import { CHORD_TYPES } from '../theory/chords';
+import { CHORD_TYPES, chordInfo } from '../theory/chords';
 import { diatonicChords } from '../theory/keys';
-import { QUALITIES, tonicName } from '../theory/notes';
+import { intervalLabel, QUALITIES, tonicName } from '../theory/notes';
 import { CAGED_SHAPES } from '../voicings/caged';
 import { LESSONS } from './index';
 import type { StepContext } from './types';
@@ -193,9 +193,64 @@ describe('第 2 课 三和弦', () => {
   });
 });
 
-describe('第 3 课 CAGED', () => {
+describe('第 3 课 和弦类型', () => {
+  it('每一步进入时类型设为这一步的第一种，第 1 步根音设为 C', () => {
+    const steps = LESSONS[3].steps;
+    expect(steps.map((s) => s.types)).toEqual([
+      ['', 'm'], ['', '5'], ['', 'sus2', 'sus4'], ['', '7', 'maj7', 'm7'], ['', 'add9', 'sus2'],
+      ['', 'aug', 'm', 'dim', 'm7b5', 'dim7'],
+    ]);
+    expect(steps[0].init).toEqual({ chordType: '', tonicPc: 0 });
+    expect(steps.every((s) => s.init?.chordType === s.types?.[0])).toBe(true);
+  });
+  it('C 大三是 x35553，说明行写出组成音和级数', () => {
+    const v = view(3, 0, { tonicPc: 0, chordType: '' });
+    expect(v.voicing?.frets).toEqual([null, 3, 5, 5, 5, 3]);
+    expect(v.caption).toBe('C = C E G · 1 3 5');
+  });
+  it('根音拼法跟着类型：C♯m、E♭sus4', () => {
+    expect(view(3, 0, { tonicPc: 1, chordType: 'm' }).caption).toBe('C♯m = C♯ E G♯ · 1 ♭3 5');
+    expect(view(3, 2, { tonicPc: 3, chordType: 'sus4' }).caption).toBe('E♭sus4 = E♭ A♭ B♭ · 1 4 5');
+  });
+  it('点按弦编号：大三 → sus4 只动第 2 弦，→ 7 只动第 3 弦，→ 5 去掉第 2、1 弦', () => {
+    const moved = (a: string, b: string) => {
+      const x = view(3, 0, { tonicPc: 0, chordType: a }).marks;
+      const y = view(3, 0, { tonicPc: 0, chordType: b }).marks;
+      return x.filter((m) => y.find((k) => k.id === m.id)?.pos.fret !== m.pos.fret).map((m) => m.id);
+    };
+    expect(moved('', 'sus4')).toEqual(['s4']);
+    expect(moved('', '7')).toEqual(['s3']);
+    expect(moved('', '5')).toEqual(['s4', 's5']);
+  });
+  it('级数标签：Cdim7 是 1 ♭5 1 ♭3 𝄫7', () => {
+    const labels = view(3, 5, { tonicPc: 0, chordType: 'dim7', labelMode: 'degree' }).marks.map((m) => m.label);
+    expect(labels).toEqual(['1', '♭5', '1', '♭3', '𝄫7']);
+  });
+  it('练习：第 1、3、5 题问级数，正确答案就是这个和弦的级数', () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const q = question(3, seed, 0);
+      if (q.kind !== 'choice') throw new Error('第 3 课应该是四选一');
+      const m = /^(.+) 由哪几个级数组成？$/.exec(q.prompt);
+      expect(m).not.toBeNull();
+      const info = chordInfo(plain(m![1]));
+      expect(q.options[q.answer]).toBe(info?.intervals.map(intervalLabel).join(' '));
+      expect(q.progression).toBeUndefined();
+    }
+  });
+  it('练习：第 2、4 题听一个和弦，只考 8 种常见类型', () => {
+    const allowed = new Set(['大三', '小三', '5', 'sus2', 'sus4', '7', 'maj7', 'm7']);
+    for (let seed = 1; seed <= 100; seed++) {
+      const q = question(3, seed, 1);
+      if (q.kind !== 'choice') throw new Error('第 3 课应该是四选一');
+      expect(q.progression).toHaveLength(1);
+      expect(q.options.every((o) => allowed.has(o.split('（')[0]))).toBe(true);
+    }
+  });
+});
+
+describe('第 4 课 CAGED', () => {
   it('第 1 步：五个形状就是五个开放大三和弦', () => {
-    expect(CAGED_SHAPES.map((shape) => view(3, 0, { shape }).voicing?.frets)).toEqual([
+    expect(CAGED_SHAPES.map((shape) => view(4, 0, { shape }).voicing?.frets)).toEqual([
       [null, 3, 2, 0, 1, 0],
       [null, 0, 2, 2, 2, 0],
       [3, 2, 0, 0, 0, 3],
@@ -204,21 +259,21 @@ describe('第 3 课 CAGED', () => {
     ]);
   });
   it('第 3 步：默认 G minor、E 形，3 品横按', () => {
-    expect(LESSONS[3].steps[2].init).toEqual({ tonicPc: 7, quality: 'minor', shape: 'E' });
-    expect(view(3, 2, { tonicPc: 7, quality: 'minor', shape: 'E' }).voicing?.frets).toEqual([3, 5, 5, 3, 3, 3]);
+    expect(LESSONS[4].steps[2].init).toEqual({ tonicPc: 7, quality: 'minor', shape: 'E' });
+    expect(view(4, 2, { tonicPc: 7, quality: 'minor', shape: 'E' }).voicing?.frets).toEqual([3, 5, 5, 3, 3, 3]);
   });
   it('切换指型时每根弦上的点 id 不变（s0–s5），所以点会沿弦滑动', () => {
-    const ids = (shape: 'E' | 'D') => view(3, 2, { tonicPc: 7, quality: 'minor', shape }).marks.map((m) => m.id);
+    const ids = (shape: 'E' | 'D') => view(4, 2, { tonicPc: 7, quality: 'minor', shape }).marks.map((m) => m.id);
     expect(ids('E')).toEqual(['s0', 's1', 's2', 's3', 's4', 's5']);
     expect(ids('D')).toEqual(['s2', 's3', 's4', 's5']);
   });
   it('练习：第 1、3、5 题问和弦名，第 2、4 题问指型；指板上的点不写字', () => {
-    const ex = LESSONS[3].exercise;
-    if (ex.kind !== 'quiz') throw new Error('第 3 课应该是 quiz');
+    const ex = LESSONS[4].exercise;
+    if (ex.kind !== 'quiz') throw new Error('第 4 课应该是 quiz');
     for (let seed = 1; seed <= 50; seed++) {
       const q0 = ex.makeQuestion(seeded(seed), 0);
       const q1 = ex.makeQuestion(seeded(seed), 1);
-      if (q0.kind !== 'choice' || q1.kind !== 'choice') throw new Error('第 3 课应该是四选一');
+      if (q0.kind !== 'choice' || q1.kind !== 'choice') throw new Error('第 4 课应该是四选一');
       expect(q0.prompt).toContain('什么和弦');
       expect(q1.prompt).toContain('哪个形');
       expect(q1.options.every((o) => o.endsWith(' 形'))).toBe(true);
@@ -237,38 +292,38 @@ const where = (marks: Mark[]) => marks.map((m) => [m.pos.string, m.pos.fret, m.l
 /** 界面上的音名 → tonal 写法：'B♭' → 'Bb' */
 const plain = (s: string) => s.replace(/♭/g, 'b').replace(/♯/g, '#');
 
-describe('第 4 课 调内和弦', () => {
+describe('第 5 课 调内和弦', () => {
   it('第 1 步：G 大调音阶排在第 6 弦 3 品起，全全半全全全半', () => {
-    expect(where(view(4, 0).marks)).toEqual([
+    expect(where(view(5, 0).marks)).toEqual([
       [0, 3, 'G'], [0, 5, 'A'], [0, 7, 'B'], [0, 8, 'C'], [0, 10, 'D'], [0, 12, 'E'], [0, 14, 'F♯'], [0, 15, 'G'],
     ]);
-    expect(view(4, 0, { labelMode: 'degree' }).marks.map((m) => m.label)).toEqual(['1', '2', '3', '4', '5', '6', '7', '1']);
+    expect(view(5, 0, { labelMode: 'degree' }).marks.map((m) => m.label)).toEqual(['1', '2', '3', '4', '5', '6', '7', '1']);
   });
   it('第 1 步：C 大调换到第 5 弦 3 品起', () => {
-    expect(view(4, 0, { tonicPc: 0 }).marks.map((m) => [m.pos.string, m.pos.fret])).toEqual([
+    expect(view(5, 0, { tonicPc: 0 }).marks.map((m) => [m.pos.string, m.pos.fret])).toEqual([
       [1, 3], [1, 5], [1, 7], [1, 8], [1, 10], [1, 12], [1, 14], [1, 15],
     ]);
   });
   it('第 2 步：G 大调 ii 级从空弦 A 开始隔一个取一个，A C E 是 Am', () => {
-    const v = view(4, 1, { degree: 1 });
+    const v = view(5, 1, { degree: 1 });
     expect(v.marks.map((m) => [m.pos.string, m.pos.fret, m.label, m.role])).toEqual([
       [1, 0, 'A', 'root'], [1, 2, 'B', 'other'], [1, 3, 'C', 'third'], [1, 5, 'D', 'other'], [1, 7, 'E', 'fifth'],
     ]);
-    expect(view(4, 1, { degree: 1, labelMode: 'degree' }).marks.map((m) => m.label)).toEqual(['1', '2', '♭3', '4', '5']);
+    expect(view(5, 1, { degree: 1, labelMode: 'degree' }).marks.map((m) => m.label)).toEqual(['1', '2', '♭3', '4', '5']);
     expect(v.caption).toBe('G 大调的 ii 级：A C E → Am（小三和弦）');
     expect(v.sequence).toEqual([{ string: 1, fret: 0 }, { string: 1, fret: 3 }, { string: 1, fret: 7 }]);
   });
   it('第 3 步：G 大调 I 级是开放 G；D 大调 vii° 是 C♯dim，只弹三根弦', () => {
-    expect(view(4, 2).voicing?.frets).toEqual([3, 2, 0, 0, 0, 3]);
-    expect(view(4, 2).caption).toBe('G 大调：I G　ii Am　iii Bm　IV C　V D　vi Em　vii° F♯dim');
-    const dim = view(4, 2, { tonicPc: 2, degree: 6 });
+    expect(view(5, 2).voicing?.frets).toEqual([3, 2, 0, 0, 0, 3]);
+    expect(view(5, 2).caption).toBe('G 大调：I G　ii Am　iii Bm　IV C　V D　vi Em　vii° F♯dim');
+    const dim = view(5, 2, { tonicPc: 2, degree: 6 });
     expect(dim.voicing?.frets).toEqual([null, 4, 2, 0, null, null]);
     expect(dim.marks.map((m) => [m.label, m.role])).toEqual([['C♯', 'root'], ['E', 'third'], ['G', 'fifth']]);
   });
   it('练习：问第 N 级，正确答案就是那个调的第 N 个调内和弦', () => {
     for (let seed = 1; seed <= 100; seed++) {
-      const q = question(4, seed);
-      if (q.kind !== 'choice') throw new Error('第 4 课应该是四选一');
+      const q = question(5, seed);
+      if (q.kind !== 'choice') throw new Error('第 5 课应该是四选一');
       const m = /^(.+) 大调的第 (\d) 级和弦是什么？$/.exec(q.prompt);
       expect(m).not.toBeNull();
       const chord = diatonicChords(plain(m![1]), 'major')[Number(m![2]) - 1];
@@ -277,9 +332,9 @@ describe('第 4 课 调内和弦', () => {
   });
 });
 
-describe('第 5 课 和弦进行', () => {
+describe('第 6 课 和弦进行', () => {
   it('第 1 步：G 调 I–V–vi–IV 是 G D Em C，四个都在开放把位', () => {
-    const v = view(5, 0);
+    const v = view(6, 0);
     expect(v.progression?.map((c) => [c.roman, c.name])).toEqual([['I', 'G'], ['V', 'D'], ['vi', 'Em'], ['IV', 'C']]);
     expect(v.progression?.map((c) => c.voicing.frets)).toEqual([
       [3, 2, 0, 0, 0, 3], [null, null, 0, 2, 3, 2], [0, 2, 2, 0, 0, 0], [null, 3, 2, 0, 1, 0],
@@ -287,7 +342,7 @@ describe('第 5 课 和弦进行', () => {
     expect(v.marks).toEqual(v.progression?.[0].marks);
   });
   it('第 5 步：E 调布鲁斯 12 小节；就近选按法时不用平移出去的 C 形、G 形', () => {
-    const chords = view(5, 4, { tonicPc: 4 }).progression ?? [];
+    const chords = view(6, 4, { tonicPc: 4 }).progression ?? [];
     expect(chords.map((c) => c.name).join(' ')).toBe('E E E E A A E E B A E E');
     for (const c of chords) {
       const shape = c.voicing.shape;
@@ -296,9 +351,9 @@ describe('第 5 课 和弦进行', () => {
   });
   it('练习：第 2、4 题是听辨题（带一段进行），第 1、3、5 题问一组和弦名', () => {
     for (let seed = 1; seed <= 50; seed++) {
-      const listen = question(5, seed, 1);
-      const spell = question(5, seed, 0);
-      if (listen.kind !== 'choice' || spell.kind !== 'choice') throw new Error('第 5 课应该是四选一');
+      const listen = question(6, seed, 1);
+      const spell = question(6, seed, 0);
+      if (listen.kind !== 'choice' || spell.kind !== 'choice') throw new Error('第 6 课应该是四选一');
       expect(listen.progression?.length).toBeGreaterThanOrEqual(3);
       expect(spell.progression).toBeUndefined();
       expect(spell.prompt).toMatch(/在 .+ 调是哪组和弦？$/);
@@ -306,15 +361,15 @@ describe('第 5 课 和弦进行', () => {
   });
 });
 
-describe('第 6 课 音阶指型', () => {
+describe('第 7 课 音阶指型', () => {
   it('第 1 步：G 大调五声铺满琴颈，主音标红', () => {
-    const v = view(6, 0);
+    const v = view(7, 0);
     expect(v.caption).toBe('G 大调五声：G A B D E');
     expect(new Set(v.marks.map((m) => m.label))).toEqual(new Set(['G', 'A', 'B', 'D', 'E']));
     expect(v.marks.filter((m) => m.role === 'root').every((m) => m.label === 'G')).toBe(true);
   });
   it('第 2 步：A 小调五声 E 形，5 品 Am 横按上的点按和弦上色，其余灰色', () => {
-    const v = view(6, 1, { tonicPc: 9, quality: 'minor', tonic: 'A' });
+    const v = view(7, 1, { tonicPc: 9, quality: 'minor', tonic: 'A' });
     expect(v.marks.map((m) => [m.pos.string, m.pos.fret, m.role])).toEqual([
       [0, 5, 'root'], [0, 8, 'other'], [1, 5, 'other'], [1, 7, 'fifth'], [2, 5, 'other'], [2, 7, 'root'],
       [3, 5, 'third'], [3, 7, 'other'], [4, 5, 'fifth'], [4, 8, 'other'], [5, 5, 'root'], [5, 8, 'other'],
@@ -322,11 +377,11 @@ describe('第 6 课 音阶指型', () => {
     expect(v.caption).toBe('E 形 · 5–8 品');
   });
   it('第 2 步：切换指型时点的 id 不变（弦-第几个），点沿弦滑到下一个 box', () => {
-    const ids = (shape: 'E' | 'D') => view(6, 1, { shape }).marks.map((m) => m.id);
+    const ids = (shape: 'E' | 'D') => view(7, 1, { shape }).marks.map((m) => m.id);
     expect(ids('E')).toEqual(ids('D'));
   });
   it('第 3 步：G 大调音阶 E 形，五声之外的 C 和 F♯ 是紫色', () => {
-    const v = view(6, 2);
+    const v = view(7, 2);
     expect(v.marks).toHaveLength(17);
     expect(v.marks.filter((m) => m.role === 'seventh').map((m) => [m.pos.string, m.pos.fret, m.label])).toEqual([
       [0, 2, 'F♯'], [1, 3, 'C'], [2, 4, 'F♯'], [3, 5, 'C'], [5, 2, 'F♯'],
@@ -334,8 +389,8 @@ describe('第 6 课 音阶指型', () => {
   });
   it('练习：要点 12 个；点到 box 外面算错', () => {
     for (let seed = 1; seed <= 50; seed++) {
-      const q = question(6, seed);
-      if (q.kind !== 'fretboard') throw new Error('第 6 课应该是点指板题');
+      const q = question(7, seed);
+      if (q.kind !== 'fretboard') throw new Error('第 7 课应该是点指板题');
       expect(q.picks).toBe(12);
       const box = q.check([]).missed;
       const outside = [0, 1, 2, 3, 4, 5, 6].map((d) => ({ string: 0, fret: box[0].fret + d })).find(

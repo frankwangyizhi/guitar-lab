@@ -60,8 +60,8 @@ function spellQuestion(rng: Rng): ChoiceQuestion {
   };
 }
 
-export const lesson5: Lesson = {
-  id: 5,
+export const lesson6: Lesson = {
+  id: 6,
   title: '和弦进行',
   summary: '几个常用套路，为什么好听',
   steps: [

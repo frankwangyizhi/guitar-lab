@@ -56,8 +56,8 @@ function degreeQuestion(rng: Rng): ChoiceQuestion {
   };
 }
 
-export const lesson4: Lesson = {
-  id: 4,
+export const lesson5: Lesson = {
+  id: 5,
   title: '调内和弦',
   summary: '大调里的七个和弦：I ii iii IV V vi vii°',
   steps: [

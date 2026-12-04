@@ -27,7 +27,7 @@ const TEMPLATES: Record<Quality, Record<CagedShape, Template>> = {
 
 /**
  * 把一个 CAGED 指型平移到 tonic；放不进 0–15 品时返回 null。平移出开放把位、能横按时带 barre。
- * rootFret 指定根音放在第几品（第 6 课让和弦和音阶 box 对齐用），不指定就取放得下的最低位置。
+ * rootFret 指定根音放在第几品（第 7 课让和弦和音阶 box 对齐用），不指定就取放得下的最低位置。
  */
 export function cagedVoicing(tonic: string, quality: Quality, shape: CagedShape, rootFret?: number): Voicing | null {
   const pc = pcOf(tonic);

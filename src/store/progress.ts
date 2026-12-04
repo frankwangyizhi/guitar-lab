@@ -6,7 +6,10 @@ export type Progress = {
   settings: { labelMode: LabelMode; lastKey: string };
 };
 
-export const STORAGE_KEY = 'guitar-lab:v1';
+export const STORAGE_KEY = 'guitar-lab:v2';
+/** 加第 3 课「和弦类型」之前的存储键：那时的第 3–6 课现在是第 4–7 课 */
+export const LEGACY_KEY = 'guitar-lab:v1';
+const fromLegacy = (ids: number[]) => ids.map((id) => (id >= 3 ? id + 1 : id));
 
 export const DEFAULT_PROGRESS: Progress = {
   completedLessons: [],
@@ -28,10 +31,13 @@ function defaultStorage(): StorageLike | undefined {
 export function loadProgress(storage: StorageLike | undefined = defaultStorage()): Progress {
   try {
     const raw = storage?.getItem(STORAGE_KEY);
-    if (!raw) return structuredClone(DEFAULT_PROGRESS);
-    const p = JSON.parse(raw) as Partial<Progress>;
+    const legacy = raw ? null : storage?.getItem(LEGACY_KEY);
+    const text = raw || legacy;
+    if (!text) return structuredClone(DEFAULT_PROGRESS);
+    const p = JSON.parse(text) as Partial<Progress>;
+    const ids = Array.isArray(p.completedLessons) ? p.completedLessons : [];
     return {
-      completedLessons: Array.isArray(p.completedLessons) ? p.completedLessons : [],
+      completedLessons: legacy ? fromLegacy(ids) : ids,
       bestScores: { findNote: { ...(p.bestScores?.findNote ?? {}) } },
       settings: { ...DEFAULT_PROGRESS.settings, ...(p.settings ?? {}) },
     };

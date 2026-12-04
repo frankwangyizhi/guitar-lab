@@ -93,8 +93,8 @@ function boxQuestion(rng: Rng): FretboardQuestion {
   };
 }
 
-export const lesson6: Lesson = {
-  id: 6,
+export const lesson7: Lesson = {
+  id: 7,
   title: '音阶指型',
   summary: '五声音阶的 5 个 box，每个包着一个 CAGED 指型',
   steps: [
