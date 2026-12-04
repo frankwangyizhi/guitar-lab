@@ -102,3 +102,26 @@ describe('第 0 课 指板地图', () => {
     expect(view(0, 3, { tonicPc: 4 }).marks).toHaveLength(8);
   });
 });
+
+describe('第 1 课 音程形状', () => {
+  it('第 2 步：从第 6 弦 G 出发连跳两个八度，3 → 5 → 8 品（第二跳跨过 G–B 弦）', () => {
+    expect(view(1, 1).marks.slice(0, 3).map((m) => [m.pos.string, m.pos.fret])).toEqual([[0, 3], [2, 5], [4, 8]]);
+  });
+  it('第 3 步：G 的五度和四度；G 弦上的一组往后多挪一品', () => {
+    const got = view(1, 2).marks.map((m) => [m.pos.string, m.pos.fret, m.label]);
+    expect(got).toEqual([[0, 3, 'G'], [1, 5, 'D'], [1, 3, 'C'], [3, 12, 'G'], [4, 15, 'D'], [4, 13, 'C']]);
+  });
+  it('第 4 步：C 的大三度退 1 品、小三度退 2 品；G 弦组的大三度在同一品', () => {
+    const got = view(1, 3, { tonicPc: 0 }).marks.map((m) => [m.pos.string, m.pos.fret, m.label]);
+    expect(got).toEqual([[1, 3, 'C'], [2, 2, 'E'], [2, 1, 'E♭'], [3, 5, 'C'], [4, 5, 'E'], [4, 4, 'E♭']]);
+  });
+  it('练习：点根音本身永远不对（八度题也不行）', () => {
+    const ex = LESSONS[1].exercise;
+    if (ex.kind !== 'quiz') throw new Error('第 1 课应该是 quiz');
+    for (let seed = 1; seed <= 200; seed++) {
+      const q = ex.makeQuestion(seeded(seed), 0);
+      if (q.kind !== 'fretboard') throw new Error('第 1 课应该是点指板题');
+      expect(q.check([q.marks[0].pos]).correct).toBe(false);
+    }
+  });
+});
