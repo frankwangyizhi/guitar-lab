@@ -1,7 +1,7 @@
 # Guitar Lab 设计文档
 
 - 日期：2026-12-04
-- 状态：设计已确认，待写实现计划
+- 状态：计划 1（地基、查和弦）、计划 2（课程框架、第 0–3 课）已完成；计划 3 待写
 - 项目目录：`~/guitar-lab/`
 
 ## 1. 目标与用户
@@ -50,13 +50,13 @@ Vite 配置 `base: './'`，保证打包后的资源用相对路径，能直接�
 顶部导航：**课程** / **工具**。
 
 路由：
-- `#/learn/:lessonId/:step?`：课程页（lessonId 为 0–6）
+- `#/learn/:lessonId/:step?`：课程页（lessonId 为 0–6；step 是从 1 数起的步骤号，或 `practice` 表示练习；`#/learn` 跳到 `#/learn/0`）
 - `#/tools/chord`：查和弦
 - `#/tools/key`：查调
 - `#/tools/progression`：和弦进行播放器
 - 默认路由 `#/` 跳到 `#/learn/0`
 
-课程页布局（电脑端）：左侧课程目录（已完成打勾），右侧依次是讲解文字、横向铺满的指板（0–15 品）、控制栏（播放、音名/级数切换、调选择），底部是上一步/下一步。
+课程页布局（电脑端）：左侧课程目录（已完成打勾），右侧依次是讲解文字、横向铺满的指板（0–15 品）、控制栏（播放、根音、大三/小三、CAGED 指型、音名/级数，每一步按需显示），底部是上一步/下一步。
 
 手机端（宽度 < 768px）：目录收成顶部下拉菜单，指板容器横向滚动，其余内容纵向排列。
 
@@ -121,8 +121,9 @@ type Voicing = {
 ```
 
 **模板（课程用）**
-- 手写大三和弦、小三和弦各 5 个 CAGED 指型，存为相对根音的品位偏移。
+- 手写大三和弦、小三和弦各 5 个 CAGED 指型，存为相对根音的品位偏移。大三按开放和弦 x32010、x02220、320003、022100、xx0232；小三是 x3101x、x02210、31003x、022000、xx0231（小三的 C 形、G 形去掉第 1 弦，保证任何调都 ≤ 4 根手指）。12 个根音 × 大小三的全部指型都满足搜索的硬性条件（有测试）。还在开放把位（用到空弦）的指型不画横按条，琴枕就是横按；平移出去后能横按才画。
 - `cagedVoicings(tonic, quality)` 把模板平移到目标调，返回至多 5 个 Voicing，按把位从低到高排序。平移后若出现负品则整体上移 12 品；超过 15 品的指型下移 12 品，下移后仍放不下就丢弃。
+- `triadShapes(pcs, strings)`：相邻三根弦上各取一个音、恰好凑齐三和弦的全部组合（跨度 ≤ 4 品），第 2 课的讲解和练习用。
 - 五声音阶 5 个 box、大调音阶 5 个 CAGED 位置同样用模板，`scaleBox(tonic, scale, shape)` 返回该 box 内所有 FretPos。
 
 **搜索（工具页用）**
@@ -153,6 +154,7 @@ type Voicing = {
 initAudio(): Promise<boolean>   // 在第一次用户点击时调用 Tone.start()；失败返回 false
 playNote(pos: FretPos): Promise<boolean>   // 内部先 initAudio；返回 false 时界面提示「无法播放声音」
 strum(v: Voicing, dir?: 'down' | 'up'): Promise<boolean>   // 相邻两弦间隔 25ms
+playSequence(positions: FretPos[]): Promise<boolean>   // 一个接一个弹，间隔 0.45 秒（音程、琶音示范）
 playProgression(voicings: Voicing[], bpm: number, loop: boolean, onChord: (i: number) => void): void
 stop(): void
 ```
@@ -192,18 +194,24 @@ type FretboardProps = {
 type Lesson = {
   id: number;
   title: string;
+  summary: string;                    // 课程页顶部的一句话
   steps: Step[];
   exercise: ExerciseSpec;
 };
 
 type Step = {
-  text: string;                       // 讲解，支持粗体和换行
+  title: string;
+  text: string;                       // 讲解：空行分段，段内换行保留，**粗体**
   controls?: ('play' | 'labelMode' | 'key' | 'quality' | 'shape')[];
-  view: (ctx: StepContext) => { marks: Mark[]; voicing?: Voicing; fretRange?: [number, number] };
+  init?: Partial<StepState>;          // 进入这一步时覆盖的控件状态（第 3 课第 3 步固定 G minor）
+  view: (ctx: StepContext) => { marks: Mark[]; voicing?: Voicing; fretRange?: [number, number]; sequence?: FretPos[] };
 };
+
+type StepState = { tonicPc: number; quality: 'major' | 'minor'; shape: CagedShape };   // 同一课各步之间沿用
+type StepContext = StepState & { tonic: string; labelMode: 'name' | 'degree' };
 ```
 
-`view` 是一个小函数，根据当前控件状态（调、大/小三、指型等）调用 theory / voicings 算出指板上要画什么。
+`view` 是一个纯函数，根据当前控件状态调用 theory / voicings 算出指板上要画什么；`sequence` 有值时「播放」按顺序一个个弹，否则扫 `voicing`。
 
 | # | 课 | 讲解要点 | 练习 |
 |---|---|---|---|
@@ -227,6 +235,8 @@ type Step = {
    - 选完立刻显示对错，再给一句解释（例如「D 大调的 vi 是 Bm：B D F♯，B 到 D 是小三度」）。
 
 每轮 5 题（第 0 课的计时游戏除外）。一轮答对 ≥ 4 题，该课标记为完成。
+
+第 0 课的计时游戏：60 秒内找齐目标音的全部位置才算完成，每个音的最高分记在 `bestScores.findNote`（键为音名）。第 3 课每题显示一个按法（点上不写字），第 1、3、5 题问和弦名，第 2、4 题问指型。
 
 ## 8. 工具页
 
