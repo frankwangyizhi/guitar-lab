@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { playProgression, stop, strum } from '../audio/engine';
 import { Fretboard } from '../components/Fretboard/Fretboard';
 import type { ChoiceQuestion } from './types';
+import { useLang } from '../i18n/useLang';
 
 type Props = { question: ChoiceQuestion; onAnswered: (correct: boolean) => void };
 
@@ -12,6 +13,7 @@ const LISTEN_BPM = 120;
 export function ChoiceQuiz({ question: q, onAnswered }: Props) {
   const [chosen, setChosen] = useState<number | null>(null);
   const [audioError, setAudioError] = useState(false);
+  const { t } = useLang();
   const voicing = q.board?.voicing;
   const listen = q.progression;
   // 换题、离开练习时停掉还在播的声音
@@ -44,7 +46,7 @@ export function ChoiceQuiz({ question: q, onAnswered }: Props) {
       )}
       {(voicing || listen) && (
         <div className="toolbar">
-          <button type="button" onClick={hear}>▶ 听一下</button>
+          <button type="button" onClick={hear}>{t('▶ 听一下', '▶ Listen')}</button>
         </div>
       )}
       <div className="choices">
@@ -62,11 +64,11 @@ export function ChoiceQuiz({ question: q, onAnswered }: Props) {
       </div>
       {chosen !== null && (
         <p className={`quiz-result ${chosen === q.answer ? 'ok' : 'bad'}`}>
-          {chosen === q.answer ? '✓ 对了。' : '✗ 不对。'}
+          {chosen === q.answer ? t('✓ 对了。', '✓ Correct. ') : t('✗ 不对。', '✗ Not quite. ')}
           {q.explain}
         </p>
       )}
-      {audioError && <p className="error">无法播放声音</p>}
+      {audioError && <p className="error">{t('无法播放声音', "Can't play sound")}</p>}
     </div>
   );
 }

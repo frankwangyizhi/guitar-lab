@@ -6,6 +6,7 @@ import { LabelModeToggle } from '../../components/LabelModeToggle/LabelModeToggl
 import { RichText } from '../../components/RichText/RichText';
 import { Segmented, type SegmentedOption } from '../../components/Segmented/Segmented';
 import type { Control, ProgressionChord, Step, StepContext, StepState } from '../../lessons/types';
+import { useLang } from '../../i18n/useLang';
 import { useProgress } from '../../store/useProgress';
 import { chordTypeOf } from '../../theory/chords';
 import { ROMANS } from '../../theory/keys';
@@ -14,11 +15,6 @@ import { CAGED_SHAPES } from '../../voicings/caged';
 import type { CagedShape } from '../../voicings/types';
 
 const PCS = Array.from({ length: 12 }, (_, i) => i);
-const QUALITY_OPTIONS: SegmentedOption<Quality>[] = [
-  { value: 'major', text: '大三' },
-  { value: 'minor', text: '小三' },
-];
-const SHAPE_OPTIONS: SegmentedOption<CagedShape>[] = CAGED_SHAPES.map((s) => ({ value: s, text: `${s} 形` }));
 const DEGREE_OPTIONS: SegmentedOption<string>[] = ROMANS.major.map((r, i) => ({ value: String(i), text: r }));
 /** 课程里演示和弦进行的速度：一段四个和弦约 10 秒 */
 const LESSON_BPM = 100;
@@ -33,6 +29,12 @@ type Props = {
 
 export function StepPanel({ step, initial, onShare }: Props) {
   const { progress } = useProgress();
+  const { t } = useLang();
+  const qualityOptions: SegmentedOption<Quality>[] = [
+    { value: 'major', text: t('大三', 'major') },
+    { value: 'minor', text: t('小三', 'minor') },
+  ];
+  const shapeOptions: SegmentedOption<CagedShape>[] = CAGED_SHAPES.map((s) => ({ value: s, text: t(`${s} 形`, `${s} shape`) }));
   const [state, setState] = useState(initial);
   const [audioError, setAudioError] = useState(false);
   /** 和弦进行步骤：指板上显示第几个和弦、是否正在播放 */
@@ -99,11 +101,11 @@ export function StepPanel({ step, initial, onShare }: Props) {
       {controls.length > 0 && (
         <div className="toolbar">
           {has('play') && (
-            <button type="button" onClick={playView}>{chords && playing ? '■ 停止' : '▶ 播放'}</button>
+            <button type="button" onClick={playView}>{chords && playing ? t('■ 停止', '■ Stop') : t('▶ 播放', '▶ Play')}</button>
           )}
           {has('key') && (
             <label>
-              根音
+              {t('根音', 'Root')}
               <select value={state.tonicPc} onChange={(e) => change({ tonicPc: Number(e.target.value) })}>
                 {PCS.map((pc) => (
                   <option key={pc} value={pc}>{prettyNote(tonicName(pc, spelling))}</option>
@@ -113,21 +115,21 @@ export function StepPanel({ step, initial, onShare }: Props) {
           )}
           {has('chordType') && (
             <Segmented
-              label="和弦类型"
+              label={t('和弦类型', 'Chord type')}
               options={(step.types ?? []).map((s) => ({ value: s, text: chordTypeOf(s).text }))}
               value={state.chordType}
               onChange={(chordType) => change({ chordType })}
             />
           )}
           {has('quality') && (
-            <Segmented label="大三或小三" options={QUALITY_OPTIONS} value={state.quality} onChange={(quality) => change({ quality })} />
+            <Segmented label={t('大三或小三', 'Major or minor')} options={qualityOptions} value={state.quality} onChange={(quality) => change({ quality })} />
           )}
           {has('shape') && (
-            <Segmented label="CAGED 指型" options={SHAPE_OPTIONS} value={state.shape} onChange={(shape) => change({ shape })} />
+            <Segmented label={t('CAGED 指型', 'CAGED shape')} options={shapeOptions} value={state.shape} onChange={(shape) => change({ shape })} />
           )}
           {has('degree') && (
             <Segmented
-              label="级数"
+              label={t('级数', 'Degree')}
               options={DEGREE_OPTIONS}
               value={String(state.degree)}
               onChange={(d) => change({ degree: Number(d) })}
@@ -138,7 +140,7 @@ export function StepPanel({ step, initial, onShare }: Props) {
       )}
       {chords && (
         <ChordStrip
-          label="和弦进行"
+          label={t('和弦进行', 'Progression')}
           chords={chords.map((c) => ({ top: c.roman, name: c.name }))}
           active={at}
           onSelect={selectChord}
@@ -153,7 +155,7 @@ export function StepPanel({ step, initial, onShare }: Props) {
           onPositionClick={(pos) => play(playNote(pos))}
         />
       </div>
-      {audioError && <p className="error">无法播放声音</p>}
+      {audioError && <p className="error">{t('无法播放声音', "Can't play sound")}</p>}
     </>
   );
 }

@@ -10,24 +10,16 @@ import { chordInfo } from '../theory/chords';
 import { diatonicChords, type KeyMode } from '../theory/keys';
 import { pcOf, prettyNote, tonicName } from '../theory/notes';
 import { scaleNotes, type ScaleType } from '../theory/scales';
+import { useLang } from '../i18n/useLang';
 import { useProgress } from '../store/useProgress';
 import { searchVoicings } from '../voicings/search';
 
 const PCS = Array.from({ length: 12 }, (_, i) => i);
-const MODE_OPTIONS: SegmentedOption<KeyMode>[] = [
-  { value: 'major', text: '大调' },
-  { value: 'minor', text: '小调' },
-];
 type ScaleView = 'full' | 'pentatonic';
-const SCALE_OPTIONS: SegmentedOption<ScaleView>[] = [
-  { value: 'full', text: '七声音阶' },
-  { value: 'pentatonic', text: '五声音阶' },
-];
 const SCALE_TYPE: Record<KeyMode, Record<ScaleView, ScaleType>> = {
   major: { full: 'major', pentatonic: 'major pentatonic' },
   minor: { full: 'minor', pentatonic: 'minor pentatonic' },
 };
-const MODE_TEXT: Record<KeyMode, string> = { major: '大调', minor: '小调' };
 
 /** 和弦的「最低把位按法」：查和弦结果的第一个（开放把位优先） */
 const lowestVoicing = (symbol: string) => searchVoicings(symbol)[0];
@@ -35,6 +27,15 @@ const lowestVoicing = (symbol: string) => searchVoicings(symbol)[0];
 export function KeyToolPage() {
   const { progress } = useProgress();
   const mode = progress.settings.labelMode;
+  const { t } = useLang();
+  const modeOptions: SegmentedOption<KeyMode>[] = [
+    { value: 'major', text: t('大调', 'major') },
+    { value: 'minor', text: t('小调', 'minor') },
+  ];
+  const scaleOptions: SegmentedOption<ScaleView>[] = [
+    { value: 'full', text: t('七声音阶', 'Full scale') },
+    { value: 'pentatonic', text: t('五声音阶', 'Pentatonic') },
+  ];
   const [tonicPc, setTonicPc] = useState(() => pcOf(progress.settings.lastKey) ?? 7);
   const [keyMode, setKeyMode] = useState<KeyMode>('major');
   const [scaleView, setScaleView] = useState<ScaleView>('full');
@@ -66,10 +67,10 @@ export function KeyToolPage() {
   return (
     <section className="page">
       <ToolTabs />
-      <h1>查调</h1>
+      <h1>{t('查调', 'Key finder')}</h1>
       <div className="toolbar">
         <label>
-          主音
+          {t('主音', 'Tonic')}
           <select
             value={tonicPc}
             onChange={(e) => {
@@ -83,8 +84,8 @@ export function KeyToolPage() {
           </select>
         </label>
         <Segmented
-          label="大调或小调"
-          options={MODE_OPTIONS}
+          label={t('大调或小调', 'Major or minor')}
+          options={modeOptions}
           value={keyMode}
           onChange={(m) => {
             setKeyMode(m);
@@ -92,8 +93,8 @@ export function KeyToolPage() {
           }}
         />
         <Segmented
-          label="七声或五声音阶"
-          options={SCALE_OPTIONS}
+          label={t('七声或五声音阶', 'Full or pentatonic scale')}
+          options={scaleOptions}
           value={scaleView}
           onChange={(s) => {
             setScaleView(s);
@@ -104,20 +105,26 @@ export function KeyToolPage() {
       </div>
 
       <ChordStrip
-        label="调内和弦"
+        label={t('调内和弦', 'Chords in the key')}
         chords={chords.map((c) => ({ top: c.roman, name: prettyNote(c.symbol) }))}
         active={selected}
         onSelect={choose}
       />
       <p className="muted">
         {chord && info
-          ? `${chord.roman} 级 ${prettyNote(chord.symbol)} = ${info.notes.map(prettyNote).join(' ')}。再点一次回到音阶。`
-          : `${prettyNote(tonic)} ${MODE_TEXT[keyMode]}${scaleView === 'pentatonic' ? '五声' : ''}音阶：${notes.map(prettyNote).join(' ')}。点上面的和弦看按法、听声音。`}
+          ? t(
+              `${chord.roman} 级 ${prettyNote(chord.symbol)} = ${info.notes.map(prettyNote).join(' ')}。再点一次回到音阶。`,
+              `${chord.roman} ${prettyNote(chord.symbol)} = ${info.notes.map(prettyNote).join(' ')}. Tap it again to go back to the scale.`,
+            )
+          : t(
+              `${prettyNote(tonic)} ${keyMode === 'major' ? '大调' : '小调'}${scaleView === 'pentatonic' ? '五声' : ''}音阶：${notes.map(prettyNote).join(' ')}。点上面的和弦看按法、听声音。`,
+              `${prettyNote(tonic)} ${keyMode}${scaleView === 'pentatonic' ? ' pentatonic' : ''} scale: ${notes.map(prettyNote).join(' ')}. Tap a chord above to see its shape and hear it.`,
+            )}
       </p>
       <div className="card">
         <Fretboard marks={marks} voicing={info ? voicing : undefined} onPositionClick={(pos) => play(playNote(pos))} />
       </div>
-      {audioError && <p className="error">无法播放声音</p>}
+      {audioError && <p className="error">{t('无法播放声音', "Can't play sound")}</p>}
     </section>
   );
 }

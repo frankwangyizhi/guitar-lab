@@ -15,6 +15,15 @@ function memoryStorage(initial: Record<string, string> = {}) {
 }
 
 describe('progress store', () => {
+  it('语言默认中文；旧进度没有 lang 时当作中文；认不出的值当作中文', () => {
+    expect(DEFAULT_PROGRESS.settings.lang).toBe('zh');
+    const old = memoryStorage({ [STORAGE_KEY]: JSON.stringify({ completedLessons: [], settings: { labelMode: 'name', lastKey: 'G' } }) });
+    expect(loadProgress(old).settings.lang).toBe('zh');
+    const en = memoryStorage({ [STORAGE_KEY]: JSON.stringify({ settings: { lang: 'en' } }) });
+    expect(loadProgress(en).settings.lang).toBe('en');
+    const bad = memoryStorage({ [STORAGE_KEY]: JSON.stringify({ settings: { lang: 'fr' } }) });
+    expect(loadProgress(bad).settings.lang).toBe('zh');
+  });
   it('存储键是 v2', () => {
     expect(STORAGE_KEY).toBe('guitar-lab:v2');
     expect(LEGACY_KEY).toBe('guitar-lab:v1');
@@ -49,7 +58,7 @@ describe('progress store', () => {
   });
   it('缺字段时用默认值补齐', () => {
     const s = memoryStorage({ [STORAGE_KEY]: JSON.stringify({ settings: { labelMode: 'degree' } }) });
-    expect(loadProgress(s).settings).toEqual({ labelMode: 'degree', lastKey: 'G' });
+    expect(loadProgress(s).settings).toEqual({ labelMode: 'degree', lastKey: 'G', lang: 'zh' });
   });
   it('写入抛错时不报错', () => {
     const s = { getItem: () => null, setItem: () => { throw new Error('quota'); } };

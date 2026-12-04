@@ -58,6 +58,7 @@ button.link {
 }
 .brand { font-weight: 700; letter-spacing: 0.02em; }
 .app-header nav { display: flex; gap: 16px; }
+.app-header .segmented { margin-left: auto; }
 .app-header nav a {
   color: var(--text-dim);
   text-decoration: none;
@@ -126,6 +127,8 @@ button.link {
   color: var(--text-dim);
   font-size: 14px;
 }
+/* 英文标题（Progression、Add chord）更长 */
+:lang(en) .picker-label { width: 6.5em; }
 .picker-body {
   display: flex;
   flex-direction: column;
@@ -158,5 +161,5 @@ code {
   /* 输入框字号不小于 16px，iOS 才不会在点进去时自动放大页面 */
   input, select { font-size: 16px; }
   .picker-row { flex-direction: column; gap: 4px; }
-  .picker-label { width: auto; padding-top: 0; }
+  .picker-label, :lang(en) .picker-label { width: auto; padding-top: 0; }
 }

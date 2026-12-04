@@ -4,6 +4,7 @@ import { FretboardQuiz } from './FretboardQuiz';
 import type { Rng } from './random';
 import { makeRound, PASS_MARK, passed } from './round';
 import type { Question } from './types';
+import { useLang } from '../i18n/useLang';
 import './Exercises.css';
 
 type Props = {
@@ -15,6 +16,7 @@ type Props = {
 export function QuizRound({ makeQuestion, onPassed }: Props) {
   const [round, setRound] = useState(() => ({ id: 0, questions: makeRound(makeQuestion, Math.random) }));
   const [index, setIndex] = useState(0);
+  const { t } = useLang();
   const [results, setResults] = useState<boolean[]>([]);
   const total = round.questions.length;
 
@@ -41,11 +43,13 @@ export function QuizRound({ makeQuestion, onPassed }: Props) {
     const ok = passed(results);
     return (
       <div className="quiz quiz-summary">
-        <p>答对 {results.filter(Boolean).length} / {total} {dots}</p>
+        <p>{t('答对', 'Score')} {results.filter(Boolean).length} / {total} {dots}</p>
         <p className={ok ? 'quiz-result ok' : 'quiz-result'}>
-          {ok ? '过关！本课已标记完成。' : `答对 ${PASS_MARK} 题才算过关，再来一轮吧。`}
+          {ok
+            ? t('过关！本课已标记完成。', 'Passed! Lesson marked as complete.')
+            : t(`答对 ${PASS_MARK} 题才算过关，再来一轮吧。`, `You need ${PASS_MARK} right to pass. Try another round.`)}
         </p>
-        <button type="button" onClick={again}>再来一轮</button>
+        <button type="button" onClick={again}>{t('再来一轮', 'Another round')}</button>
       </div>
     );
   }
@@ -54,12 +58,12 @@ export function QuizRound({ makeQuestion, onPassed }: Props) {
   const key = `${round.id}-${index}`;
   return (
     <div className="quiz">
-      <p className="quiz-progress">第 {index + 1} / {total} 题 {dots}</p>
+      <p className="quiz-progress">{t(`第 ${index + 1} / ${total} 题`, `Question ${index + 1} / ${total}`)} {dots}</p>
       {q.kind === 'fretboard' && <FretboardQuiz key={key} question={q} onAnswered={answer} />}
       {q.kind === 'choice' && <ChoiceQuiz key={key} question={q} onAnswered={answer} />}
       {results.length > index && (
         <button type="button" className="quiz-next" onClick={() => setIndex(index + 1)}>
-          {index + 1 < total ? '下一题 →' : '看结果'}
+          {index + 1 < total ? t('下一题 →', 'Next →') : t('看结果', 'See results')}
         </button>
       )}
     </div>

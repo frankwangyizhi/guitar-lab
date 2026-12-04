@@ -3,6 +3,7 @@ import { playNote } from '../audio/engine';
 import { Fretboard, type Mark } from '../components/Fretboard/Fretboard';
 import { samePos, type FretPos } from '../theory/fretboard';
 import type { FretboardQuestion } from './types';
+import { useLang } from '../i18n/useLang';
 
 type Props = { question: FretboardQuestion; onAnswered: (correct: boolean) => void };
 
@@ -10,6 +11,7 @@ type Props = { question: FretboardQuestion; onAnswered: (correct: boolean) => vo
 export function FretboardQuiz({ question: q, onAnswered }: Props) {
   const [clicked, setClicked] = useState<FretPos[]>([]);
   const [audioError, setAudioError] = useState(false);
+  const { t } = useLang();
   const verdict = q.check(clicked);
   const done = clicked.length >= q.picks;
 
@@ -33,17 +35,19 @@ export function FretboardQuiz({ question: q, onAnswered }: Props) {
   return (
     <div className="quiz-question">
       <p className="quiz-prompt">{q.prompt}</p>
-      {!done && q.picks > 1 && <p className="muted">还要点 {q.picks - clicked.length} 个</p>}
+      {!done && q.picks > 1 && <p className="muted">{t(`还要点 ${q.picks - clicked.length} 个`, `${q.picks - clicked.length} more to tap`)}</p>}
       <div className="card">
         <Fretboard marks={marks} fretRange={q.fretRange} onPositionClick={done ? undefined : click} />
       </div>
       {done && (
         <p className={`quiz-result ${verdict.correct ? 'ok' : 'bad'}`}>
-          {verdict.correct ? '✓ 对了。' : '✗ 不对，虚线圈是正确位置。'}
+          {verdict.correct
+            ? t('✓ 对了。', '✓ Correct. ')
+            : t('✗ 不对，虚线圈是正确位置。', '✗ Not quite. The dashed circles show the right spots. ')}
           {q.explain}
         </p>
       )}
-      {audioError && <p className="error">无法播放声音</p>}
+      {audioError && <p className="error">{t('无法播放声音', "Can't play sound")}</p>}
     </div>
   );
 }

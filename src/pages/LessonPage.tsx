@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Link, Navigate, NavLink, useNavigate, useParams } from 'react-router';
+import { useLang } from '../i18n/useLang';
 import { LESSONS } from '../lessons';
 import { lessonPath, nextAt, parseStep, prevAt, type StepAt } from '../lessons/route';
 import type { StepState } from '../lessons/types';
@@ -13,6 +14,7 @@ export function LessonPage() {
   const { lessonId, step } = useParams();
   const { progress, update } = useProgress();
   const navigate = useNavigate();
+  const { t } = useLang();
   const [shared, setShared] = useState<StepState>(() => ({
     tonicPc: pcOf(progress.settings.lastKey) ?? 7,
     quality: 'major',
@@ -40,11 +42,11 @@ export function LessonPage() {
   const nextLesson = LESSONS[lesson.id + 1];
   const current = at === 'practice' ? null : lesson.steps[at];
   const tabs: StepAt[] = [...lesson.steps.map((_, i) => i), 'practice'];
-  const tabLabel = (a: StepAt) => (a === 'practice' ? '练习' : `${a + 1}. ${lesson.steps[a].title}`);
+  const tabLabel = (a: StepAt) => (a === 'practice' ? t('练习', 'Practice') : `${a + 1}. ${lesson.steps[a].title}`);
 
   return (
     <div className="lesson-layout">
-      <aside className="lesson-nav" aria-label="课程目录">
+      <aside className="lesson-nav" aria-label={t('课程目录', 'Lessons')}>
         <ol>
           {LESSONS.map((l) => (
             <li key={l.id}>
@@ -52,7 +54,7 @@ export function LessonPage() {
                 <span className="lesson-nav__num">{l.id}</span>
                 <span>{l.title}</span>
                 {progress.completedLessons.includes(l.id) && (
-                  <span className="lesson-nav__done" aria-label="已完成">✓</span>
+                  <span className="lesson-nav__done" aria-label={t('已完成', 'Completed')}>✓</span>
                 )}
               </NavLink>
             </li>
@@ -64,19 +66,19 @@ export function LessonPage() {
         {/* 手机上左侧目录收起来，换成这个下拉菜单 */}
         <select
           className="lesson-picker"
-          aria-label="选择课程"
+          aria-label={t('选择课程', 'Choose a lesson')}
           value={lesson.id}
           onChange={(e) => navigate(lessonPath(Number(e.target.value), 0))}
         >
           {LESSONS.map((l) => (
             <option key={l.id} value={l.id}>
-              {`第 ${l.id} 课 · ${l.title}${progress.completedLessons.includes(l.id) ? ' ✓' : ''}`}
+              {`${t(`第 ${l.id} 课`, `Lesson ${l.id}`)} · ${l.title}${progress.completedLessons.includes(l.id) ? ' ✓' : ''}`}
             </option>
           ))}
         </select>
-        <p className="muted lesson-kicker">第 {lesson.id} 课 · {lesson.summary}</p>
+        <p className="muted lesson-kicker">{t(`第 ${lesson.id} 课`, `Lesson ${lesson.id}`)} · {lesson.summary}</p>
         <h1>{lesson.title}</h1>
-        <nav className="pill-tabs step-tabs" aria-label="本课步骤">
+        <nav className="pill-tabs step-tabs" aria-label={t('本课步骤', 'Steps')}>
           {tabs.map((a) => (
             <Link key={a} to={lessonPath(lesson.id, a)} className={a === at ? 'is-active' : ''}>
               {tabLabel(a)}
@@ -100,7 +102,7 @@ export function LessonPage() {
           {next !== null ? (
             <Link to={lessonPath(lesson.id, next)}>{tabLabel(next)} →</Link>
           ) : nextLesson ? (
-            <Link to={lessonPath(nextLesson.id, 0)}>下一课：{nextLesson.title} →</Link>
+            <Link to={lessonPath(nextLesson.id, 0)}>{t('下一课：', 'Next lesson: ')}{nextLesson.title} →</Link>
           ) : (
             <span />
           )}

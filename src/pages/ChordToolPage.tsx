@@ -7,6 +7,7 @@ import { ToolTabs } from '../components/ToolTabs/ToolTabs';
 import { chordToneMarks, voicingMarks } from '../marks';
 import { CHORD_TYPES, chordInfo, chordSymbolOf, prettyChord, rootName } from '../theory/chords';
 import { intervalLabel, prettyNote } from '../theory/notes';
+import { useLang } from '../i18n/useLang';
 import { useProgress } from '../store/useProgress';
 import { voicingPosition, voicingRange } from '../voicings/range';
 import { searchVoicings } from '../voicings/search';
@@ -21,6 +22,7 @@ const DEFAULT_TYPE = 1;
 export function ChordToolPage() {
   const { progress } = useProgress();
   const mode = progress.settings.labelMode;
+  const { t } = useLang();
   const [rootPc, setRootPc] = useState(DEFAULT_ROOT);
   const [typeIndex, setTypeIndex] = useState(DEFAULT_TYPE);
   const [selected, setSelected] = useState(0);
@@ -50,20 +52,20 @@ export function ChordToolPage() {
   return (
     <section className="page">
       <ToolTabs />
-      <h1>查和弦</h1>
+      <h1>{t('查和弦', 'Chord finder')}</h1>
       <div className="picker-row">
-        <span className="picker-label">根音</span>
+        <span className="picker-label">{t('根音', 'Root')}</span>
         <ChordStrip
-          label="根音"
+          label={t('根音', 'Root')}
           chords={PCS.map((pc) => ({ name: prettyNote(rootName(pc, type)) }))}
           active={rootPc}
           onSelect={chooseRoot}
         />
       </div>
       <div className="picker-row">
-        <span className="picker-label">类型</span>
+        <span className="picker-label">{t('类型', 'Type')}</span>
         <ChordStrip
-          label="和弦类型"
+          label={t('和弦类型', 'Chord type')}
           chords={CHORD_TYPES.map((t) => ({ name: t.text }))}
           active={typeIndex}
           onSelect={chooseType}
@@ -72,7 +74,7 @@ export function ChordToolPage() {
       <div className="toolbar">
         <span className="chord-name">{prettyChord(symbol)}</span>
         {current && (
-          <button type="button" onClick={() => play(strum(current))}>▶ 扫弦</button>
+          <button type="button" onClick={() => play(strum(current))}>{t('▶ 扫弦', '▶ Strum')}</button>
         )}
         <LabelModeToggle />
       </div>
@@ -96,7 +98,12 @@ export function ChordToolPage() {
               />
             ) : (
               <>
-                <p className="muted">没找到 4 品内好按的按法，下面标出了这个和弦所有音的位置。</p>
+                <p className="muted">
+                  {t(
+                    '没找到 4 品内好按的按法，下面标出了这个和弦所有音的位置。',
+                    "No easy shape within 4 frets. Below are all the positions of this chord's notes.",
+                  )}
+                </p>
                 <Fretboard marks={chordToneMarks(info, mode)} onPositionClick={(pos) => play(playNote(pos))} />
               </>
             )}
@@ -106,7 +113,7 @@ export function ChordToolPage() {
             <div className="voicing-list">
               {voicings.map((v, i) => {
                 const pos = voicingPosition(v);
-                const position = pos === 0 ? '开放把位' : `${pos} 品`;
+                const position = pos === 0 ? t('开放把位', 'Open position') : t(`${pos} 品`, `Fret ${pos}`);
                 return (
                   <button
                     key={v.frets.join(',')}
@@ -126,7 +133,7 @@ export function ChordToolPage() {
           )}
         </>
       )}
-      {audioError && <p className="error">无法播放声音</p>}
+      {audioError && <p className="error">{t('无法播放声音', "Can't play sound")}</p>}
     </section>
   );
 }

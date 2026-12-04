@@ -1,3 +1,4 @@
+import { useLang } from '../../i18n/useLang';
 import type { FretPos, FretRange } from '../../theory/fretboard';
 import type { Voicing } from '../../voicings/types';
 import { geometry, PAD_LEFT } from './geometry';
@@ -28,6 +29,7 @@ export type FretboardProps = {
 const STRINGS = [0, 1, 2, 3, 4, 5];
 
 export function Fretboard({ marks, fretRange = [0, 15], voicing, onPositionClick, compact = false }: FretboardProps) {
+  const { t } = useLang();
   const g = geometry(fretRange, compact ? { fretWidth: 30, stringGap: 16 } : {});
   const r = compact ? 6 : 11;
   const frets: number[] = [];
@@ -46,7 +48,7 @@ export function Fretboard({ marks, fretRange = [0, 15], voicing, onPositionClick
         viewBox={`0 0 ${g.width} ${g.height}`}
         style={compact ? { width: g.width } : { width: '100%', minWidth: 720 }}
         role="img"
-        aria-label="吉他指板"
+        aria-label={t('吉他指板', 'Guitar fretboard')}
       >
         <rect className="fretboard__wood" x={left} y={top - 10} width={right - left} height={bottom - top + 20} rx={3} />
 

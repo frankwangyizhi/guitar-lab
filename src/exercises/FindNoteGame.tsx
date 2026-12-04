@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { playNote } from '../audio/engine';
 import { Fretboard, type Mark } from '../components/Fretboard/Fretboard';
+import { useLang } from '../i18n/useLang';
 import { noteAt, samePos, type FretPos } from '../theory/fretboard';
 import { prefersFlats, prettyNote, spellPc, tonicName } from '../theory/notes';
 import {
@@ -23,6 +24,7 @@ export function FindNoteGame({ best, onFinish }: Props) {
   // 计时器回调里要拿到最新状态，所以另存一份；只在事件和计时器回调里读写
   const gameRef = useRef(game);
   const [audioError, setAudioError] = useState(false);
+  const { t } = useLang();
 
   const apply = useCallback(
     (a: FindNoteAction) => {
@@ -47,7 +49,7 @@ export function FindNoteGame({ best, onFinish }: Props) {
   const note = tonicName(game.targetPc, 'major');
   const targets = findNoteTargets(game.targetPc);
   const nameAt = (pos: FretPos) => prettyNote(spellPc(noteAt(pos).pc, prefersFlats(note)));
-  const missed = game.phase === 'over' ? targets.filter((t) => !game.found.some((f) => samePos(f, t))) : [];
+  const missed = game.phase === 'over' ? targets.filter((p) => !game.found.some((f) => samePos(f, p))) : [];
   const marks: Mark[] = [
     ...game.found.map((pos): Mark => ({ id: `f-${pos.string}-${pos.fret}`, pos, label: prettyNote(note), role: 'correct' })),
     ...game.wrong.map((pos): Mark => ({ id: `w-${pos.string}-${pos.fret}`, pos, label: nameAt(pos), role: 'wrong' })),
@@ -64,12 +66,16 @@ export function FindNoteGame({ best, onFinish }: Props) {
       <div className="toolbar">
         {game.phase === 'playing' ? (
           <span className="quiz-status">
-            找出所有的 <strong>{prettyNote(note)}</strong> · 剩 {secondsLeft(game)} 秒 · 找到 {game.found.length}/{targets.length} · 点错 {game.wrong.length}
+            {t('找出所有的 ', 'Find every ')}<strong>{prettyNote(note)}</strong>
+            {t(
+              ` · 剩 ${secondsLeft(game)} 秒 · 找到 ${game.found.length}/${targets.length} · 点错 ${game.wrong.length}`,
+              ` · ${secondsLeft(game)} s left · found ${game.found.length}/${targets.length} · misses ${game.wrong.length}`,
+            )}
           </span>
         ) : (
           <>
             <label>
-              目标音
+              {t('目标音', 'Target note')}
               <select value={game.targetPc} onChange={(e) => apply({ type: 'choose', targetPc: Number(e.target.value) })}>
                 {PCS.map((pc) => (
                   <option key={pc} value={pc}>{prettyNote(tonicName(pc, 'major'))}</option>
@@ -77,16 +83,21 @@ export function FindNoteGame({ best, onFinish }: Props) {
               </select>
             </label>
             <button type="button" onClick={() => apply({ type: 'start', now: Date.now() })}>
-              {game.phase === 'over' ? '再来一轮' : '开始（60 秒）'}
+              {game.phase === 'over' ? t('再来一轮', 'Play again') : t('开始（60 秒）', 'Start (60 s)')}
             </button>
-            {best[note] !== undefined && <span className="muted">最高分 {best[note]}</span>}
+            {best[note] !== undefined && <span className="muted">{t('最高分', 'Best')} {best[note]}</span>}
           </>
         )}
       </div>
       {game.phase === 'over' && (
         <p className={`quiz-result ${allFound(game) ? 'ok' : 'bad'}`}>
-          {allFound(game) ? '全部找到！' : '时间到，虚线圈是漏掉的位置。'}
-          得分 {findNoteScore(game)}（找到 {game.found.length} − 点错 {game.wrong.length}）
+          {allFound(game)
+            ? t('全部找到！', 'Found them all! ')
+            : t('时间到，虚线圈是漏掉的位置。', "Time's up. The dashed circles show the ones you missed. ")}
+          {t(
+            `得分 ${findNoteScore(game)}（找到 ${game.found.length} − 点错 ${game.wrong.length}）`,
+            `Score ${findNoteScore(game)} (found ${game.found.length} − misses ${game.wrong.length})`,
+          )}
         </p>
       )}
       <div className="card">
@@ -96,7 +107,7 @@ export function FindNoteGame({ best, onFinish }: Props) {
           onPositionClick={game.phase === 'playing' ? click : undefined}
         />
       </div>
-      {audioError && <p className="error">无法播放声音</p>}
+      {audioError && <p className="error">{t('无法播放声音', "Can't play sound")}</p>}
     </div>
   );
 }

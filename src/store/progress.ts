@@ -1,9 +1,10 @@
+import type { Lang } from '../i18n/text';
 export type LabelMode = 'name' | 'degree';
 
 export type Progress = {
   completedLessons: number[];
   bestScores: { findNote: Record<string, number> };
-  settings: { labelMode: LabelMode; lastKey: string };
+  settings: { labelMode: LabelMode; lastKey: string; lang: Lang };
 };
 
 export const STORAGE_KEY = 'guitar-lab:v2';
@@ -14,7 +15,7 @@ const fromLegacy = (ids: number[]) => ids.map((id) => (id >= 3 ? id + 1 : id));
 export const DEFAULT_PROGRESS: Progress = {
   completedLessons: [],
   bestScores: { findNote: {} },
-  settings: { labelMode: 'name', lastKey: 'G' },
+  settings: { labelMode: 'name', lastKey: 'G', lang: 'zh' },
 };
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
@@ -39,7 +40,11 @@ export function loadProgress(storage: StorageLike | undefined = defaultStorage()
     return {
       completedLessons: legacy ? fromLegacy(ids) : ids,
       bestScores: { findNote: { ...(p.bestScores?.findNote ?? {}) } },
-      settings: { ...DEFAULT_PROGRESS.settings, ...(p.settings ?? {}) },
+      settings: {
+        ...DEFAULT_PROGRESS.settings,
+        ...(p.settings ?? {}),
+        lang: p.settings?.lang === 'en' ? 'en' : 'zh',
+      },
     };
   } catch {
     return structuredClone(DEFAULT_PROGRESS);

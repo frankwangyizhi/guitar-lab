@@ -1,17 +1,18 @@
 import { NavLink } from 'react-router';
-
-const TOOLS = [
-  { to: '/tools/chord', text: '查和弦' },
-  { to: '/tools/key', text: '查调' },
-  { to: '/tools/progression', text: '和弦进行' },
-];
+import { useLang } from '../../i18n/useLang';
 
 /** 三个工具页顶部的切换 */
 export function ToolTabs() {
+  const { t } = useLang();
+  const tools = [
+    { to: '/tools/chord', text: t('查和弦', 'Chords') },
+    { to: '/tools/key', text: t('查调', 'Keys') },
+    { to: '/tools/progression', text: t('和弦进行', 'Progressions') },
+  ];
   return (
-    <nav className="pill-tabs" aria-label="工具">
-      {TOOLS.map((t) => (
-        <NavLink key={t.to} to={t.to}>{t.text}</NavLink>
+    <nav className="pill-tabs" aria-label={t('工具', 'Tools')}>
+      {tools.map((x) => (
+        <NavLink key={x.to} to={x.to}>{x.text}</NavLink>
       ))}
     </nav>
   );
