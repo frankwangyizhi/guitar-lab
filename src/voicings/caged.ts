@@ -25,7 +25,7 @@ const TEMPLATES: Record<Quality, Record<CagedShape, Template>> = {
   },
 };
 
-/** 把一个 CAGED 指型平移到 tonic；放不进 0–15 品时返回 null */
+/** 把一个 CAGED 指型平移到 tonic；放不进 0–15 品时返回 null。平移出开放把位、能横按时带 barre */
 export function cagedVoicing(tonic: string, quality: Quality, shape: CagedShape): Voicing | null {
   const pc = pcOf(tonic);
   if (pc === null) return null;
@@ -37,7 +37,8 @@ export function cagedVoicing(tonic: string, quality: Quality, shape: CagedShape)
   if (r + Math.min(...offs) < 0) return null;
   const frets = t.offsets.map((o) => (o === null ? null : r + o));
   const v: Voicing = { frets, rootString: t.rootString, shape };
-  const barre = fingering(frets)?.barre;
+  // 用到空弦说明还在开放把位，琴枕就是「横按」，不画横按条
+  const barre = frets.includes(0) ? undefined : fingering(frets)?.barre;
   if (barre) v.barre = barre;
   return v;
 }

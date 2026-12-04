@@ -170,3 +170,37 @@ describe('第 2 课 三和弦', () => {
     }
   });
 });
+
+describe('第 3 课 CAGED', () => {
+  it('第 1 步：五个形状就是五个开放大三和弦', () => {
+    expect(CAGED_SHAPES.map((shape) => view(3, 0, { shape }).voicing?.frets)).toEqual([
+      [null, 3, 2, 0, 1, 0],
+      [null, 0, 2, 2, 2, 0],
+      [3, 2, 0, 0, 0, 3],
+      [0, 2, 2, 1, 0, 0],
+      [null, null, 0, 2, 3, 2],
+    ]);
+  });
+  it('第 3 步：默认 G minor、E 形，3 品横按', () => {
+    expect(LESSONS[3].steps[2].init).toEqual({ tonicPc: 7, quality: 'minor', shape: 'E' });
+    expect(view(3, 2, { tonicPc: 7, quality: 'minor', shape: 'E' }).voicing?.frets).toEqual([3, 5, 5, 3, 3, 3]);
+  });
+  it('切换指型时每根弦上的点 id 不变（s0–s5），所以点会沿弦滑动', () => {
+    const ids = (shape: 'E' | 'D') => view(3, 2, { tonicPc: 7, quality: 'minor', shape }).marks.map((m) => m.id);
+    expect(ids('E')).toEqual(['s0', 's1', 's2', 's3', 's4', 's5']);
+    expect(ids('D')).toEqual(['s2', 's3', 's4', 's5']);
+  });
+  it('练习：第 1、3、5 题问和弦名，第 2、4 题问指型；指板上的点不写字', () => {
+    const ex = LESSONS[3].exercise;
+    if (ex.kind !== 'quiz') throw new Error('第 3 课应该是 quiz');
+    for (let seed = 1; seed <= 50; seed++) {
+      const q0 = ex.makeQuestion(seeded(seed), 0);
+      const q1 = ex.makeQuestion(seeded(seed), 1);
+      if (q0.kind !== 'choice' || q1.kind !== 'choice') throw new Error('第 3 课应该是四选一');
+      expect(q0.prompt).toContain('什么和弦');
+      expect(q1.prompt).toContain('哪个形');
+      expect(q1.options.every((o) => o.endsWith(' 形'))).toBe(true);
+      expect([...(q0.board?.marks ?? []), ...(q1.board?.marks ?? [])].every((m) => m.label === '')).toBe(true);
+    }
+  });
+});

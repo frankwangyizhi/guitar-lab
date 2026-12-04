@@ -35,6 +35,13 @@ describe('cagedVoicings', () => {
     });
   });
 
+  it('开放把位的指型不画横按条（琴枕就是横按），平移出去才画', () => {
+    expect(cagedVoicing('A', 'major', 'A')?.barre).toBeUndefined();
+    expect(cagedVoicing('D', 'major', 'D')?.barre).toBeUndefined();
+    expect(cagedVoicing('E', 'minor', 'E')?.barre).toBeUndefined();
+    expect(cagedVoicing('B', 'major', 'A')?.barre).toEqual({ fret: 2, fromString: 1, toString: 5 });
+  });
+
   it('12 个根音 × 大小三：都有 5 个指型，只用和弦音，满足按法搜索的硬性条件，按把位排好', () => {
     for (let pc = 0; pc < 12; pc++) {
       for (const quality of QUALITIES) {

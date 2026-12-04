@@ -91,11 +91,12 @@ export function Fretboard({ marks, fretRange = [0, 15], voicing, onPositionClick
         {voicing?.barre && visible({ string: 0, fret: voicing.barre.fret }) && (
           <rect
             className="fretboard__barre"
-            x={g.noteX(voicing.barre.fret) - r * 0.8}
-            y={g.stringY(voicing.barre.toString) - r}
+            x={-r * 0.8}
+            y={0}
             width={r * 1.6}
             height={g.stringY(voicing.barre.fromString) - g.stringY(voicing.barre.toString) + 2 * r}
             rx={r * 0.8}
+            style={{ transform: `translate(${g.noteX(voicing.barre.fret)}px, ${g.stringY(voicing.barre.toString) - r}px)` }}
           />
         )}
 

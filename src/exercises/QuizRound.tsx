@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ChoiceQuiz } from './ChoiceQuiz';
 import { FretboardQuiz } from './FretboardQuiz';
 import type { Rng } from './random';
 import { makeRound, PASS_MARK, passed } from './round';
@@ -55,6 +56,7 @@ export function QuizRound({ makeQuestion, onPassed }: Props) {
     <div className="quiz">
       <p className="quiz-progress">第 {index + 1} / {total} 题 {dots}</p>
       {q.kind === 'fretboard' && <FretboardQuiz key={key} question={q} onAnswered={answer} />}
+      {q.kind === 'choice' && <ChoiceQuiz key={key} question={q} onAnswered={answer} />}
       {results.length > index && (
         <button type="button" className="quiz-next" onClick={() => setIndex(index + 1)}>
           {index + 1 < total ? '下一题 →' : '看结果'}
