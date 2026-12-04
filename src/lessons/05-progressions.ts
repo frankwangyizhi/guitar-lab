@@ -4,18 +4,11 @@ import type { ChoiceQuestion } from '../exercises/types';
 import type { FretRange } from '../theory/fretboard';
 import { romanToChords } from '../theory/keys';
 import { prettyNote, tonicName } from '../theory/notes';
+import { BLUES, CANON, POP, SAD, TWO_FIVE_ONE, type Pattern } from '../theory/progressions';
 import { progressionChords } from './helpers';
 import type { Lesson, StepContext, StepView } from './types';
 
 const FULL: FretRange = [0, 15];
-
-type Pattern = { name: string; romans: string[] };
-
-const POP: Pattern = { name: 'I–V–vi–IV', romans: ['I', 'V', 'vi', 'IV'] };
-const SAD: Pattern = { name: 'vi–IV–I–V', romans: ['vi', 'IV', 'I', 'V'] };
-const TWO_FIVE_ONE: Pattern = { name: 'ii–V–I', romans: ['ii', 'V', 'I'] };
-const CANON: Pattern = { name: '卡农进行', romans: ['I', 'V', 'vi', 'iii', 'IV', 'I', 'IV', 'V'] };
-const BLUES: Pattern = { name: '12 小节布鲁斯', romans: ['I', 'I', 'I', 'I', 'IV', 'IV', 'I', 'I', 'V', 'IV', 'I', 'I'] };
 
 /** 听辨题的五个套路；写和弦题只用短的三个 */
 const LISTEN = [POP, SAD, TWO_FIVE_ONE, CANON, BLUES];

@@ -1,5 +1,5 @@
 import { Chord } from 'tonal';
-import type { Quality } from './notes';
+import { prettyNote, tonicName, type Quality } from './notes';
 
 export type ChordInfo = {
   symbol: string;
@@ -29,4 +29,37 @@ export function chordInfo(symbol: string): ChordInfo | null {
 /** 三和弦符号：大三就是根音（'G'），小三加 m（'Gm'） */
 export function triadSymbol(tonic: string, quality: Quality): string {
   return quality === 'minor' ? `${tonic}m` : tonic;
+}
+
+/** 查和弦页能选的和弦类型：suffix 是 tonal 认得的写法，text 是按钮上的字，minorish 决定根音用升号还是降号拼 */
+export type ChordType = { suffix: string; text: string; minorish: boolean };
+
+export const CHORD_TYPES: readonly ChordType[] = [
+  { suffix: '', text: '大三', minorish: false },
+  { suffix: 'm', text: '小三', minorish: true },
+  { suffix: '7', text: '7', minorish: false },
+  { suffix: 'maj7', text: 'maj7', minorish: false },
+  { suffix: 'm7', text: 'm7', minorish: true },
+  { suffix: 'sus2', text: 'sus2', minorish: false },
+  { suffix: 'sus4', text: 'sus4', minorish: false },
+  { suffix: 'add9', text: 'add9', minorish: false },
+  { suffix: 'dim', text: 'dim', minorish: true },
+  { suffix: 'dim7', text: 'dim7', minorish: true },
+  { suffix: 'aug', text: 'aug', minorish: false },
+  { suffix: 'm7b5', text: 'm7♭5', minorish: true },
+];
+
+/** 根音的拼法跟着类型走：小三一类用 C♯、G♯，其余用 D♭、A♭ */
+export function rootName(pc: number, type: ChordType): string {
+  return tonicName(pc, type.minorish ? 'minor' : 'major');
+}
+
+/** 根音 + 类型 → tonal 认得的和弦名，如 'C#m'、'Ab7' */
+export function chordSymbolOf(pc: number, type: ChordType): string {
+  return rootName(pc, type) + type.suffix;
+}
+
+/** 和弦名的显示写法：'Bbm7b5' → 'B♭m7♭5' */
+export function prettyChord(symbol: string): string {
+  return prettyNote(symbol).replace(/b(?=\d)/g, '♭');
 }

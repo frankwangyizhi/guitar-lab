@@ -1,5 +1,7 @@
+import { Key } from 'tonal';
 import { describe, expect, it } from 'vitest';
-import { diatonicChords, parseProgression, romanToChord, romanToChords, transposeChord } from './keys';
+import { diatonicChords, MAJOR_SEVENTHS, romanToChord, romanToChords } from './keys';
+import { tonicName } from './notes';
 
 describe('diatonicChords', () => {
   it('G 大调：第 6 个是 Em', () => {
@@ -52,39 +54,11 @@ describe('romanToChords', () => {
   });
 });
 
-describe('parseProgression', () => {
-  it('和弦名：空格、逗号、竖线都能隔开', () => {
-    expect(parseProgression('Am, F | C G', 'C')).toEqual({
-      ok: true, kind: 'names', tokens: ['Am', 'F', 'C', 'G'], chords: ['Am', 'F', 'C', 'G'],
-    });
-  });
-  it('第一个记号是级数就整串按级数解析，横线也能隔开', () => {
-    expect(parseProgression('vi–IV–I–V', 'G')).toEqual({
-      ok: true, kind: 'roman', tokens: ['vi', 'IV', 'I', 'V'], chords: ['Em', 'C', 'G', 'D'],
-    });
-  });
-  it('斜杠和弦、七和弦', () => {
-    expect(parseProgression('G/B Em7 Cmaj7', 'C')).toMatchObject({ ok: true, chords: ['G/B', 'Em7', 'Cmaj7'] });
-  });
-  it('认不出的记号原样报出来；级数和和弦名不能混写', () => {
-    expect(parseProgression('Am F X G', 'C')).toEqual({ ok: false, bad: 'X' });
-    expect(parseProgression('vi IV Am', 'C')).toEqual({ ok: false, bad: 'Am' });
-  });
-  it('空输入是空序列', () => {
-    expect(parseProgression('   ', 'C')).toEqual({ ok: true, kind: 'names', tokens: [], chords: [] });
-  });
-});
-
-describe('transposeChord', () => {
-  it('按两个调之间的音程移，拼写跟着新调走', () => {
-    expect(transposeChord('Am', 'C', 'E')).toBe('C#m');
-    expect(transposeChord('Em', 'G', 'Db')).toBe('Bbm');
-    expect(transposeChord('F#m7b5', 'A', 'C')).toBe('Am7b5');
-  });
-  it('斜杠和弦的低音一起移', () => {
-    expect(transposeChord('G/B', 'G', 'D')).toBe('D/F#');
-  });
-  it('认不出返回 null', () => {
-    expect(transposeChord('xyz', 'C', 'D')).toBeNull();
+describe('MAJOR_SEVENTHS', () => {
+  it('12 个大调里换算出来就是 tonal 的调内七和弦', () => {
+    for (let pc = 0; pc < 12; pc++) {
+      const key = tonicName(pc, 'major');
+      expect(romanToChords([...MAJOR_SEVENTHS], key)).toEqual([...Key.majorKey(key).chords]);
+    }
   });
 });

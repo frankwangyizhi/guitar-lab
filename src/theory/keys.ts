@@ -1,5 +1,4 @@
-import { Chord, Interval, Key, Note } from 'tonal';
-import { chordInfo } from '../theory/chords';
+import { Key, Note } from 'tonal';
 
 export type KeyMode = 'major' | 'minor';
 export type DiatonicChord = { roman: string; symbol: string };
@@ -9,6 +8,9 @@ export const ROMANS: Record<KeyMode, readonly string[]> = {
   major: ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°'],
   minor: ['i', 'ii°', 'III', 'iv', 'v', 'VI', 'VII'],
 };
+
+/** 大调调内七和弦的级数 */
+export const MAJOR_SEVENTHS: readonly string[] = ['Imaj7', 'ii7', 'iii7', 'IVmaj7', 'V7', 'vi7', 'viiø7'];
 
 /** 调内的 7 个三和弦（小调用自然小调），如 G 大调 → G Am Bm C D Em F#dim */
 export function diatonicChords(tonic: string, mode: KeyMode): DiatonicChord[] {
@@ -54,36 +56,4 @@ export function romanToChords(romans: string[], key: string): string[] | null {
     out.push(c);
   }
   return out;
-}
-
-export type ParsedProgression =
-  | { ok: true; kind: 'roman' | 'names'; tokens: string[]; chords: string[] }
-  | { ok: false; bad: string };
-
-/** 用空格、逗号、竖线或横线隔开的和弦序列。第一个记号是级数就整串按级数解析，否则按和弦名解析 */
-export function parseProgression(text: string, key: string): ParsedProgression {
-  const tokens = text.split(/[\s,|–—-]+/).filter(Boolean);
-  if (tokens.length > 0 && ROMAN_RE.test(tokens[0])) {
-    const chords: string[] = [];
-    for (const t of tokens) {
-      const c = romanToChord(t, key);
-      if (c === null) return { ok: false, bad: t };
-      chords.push(c);
-    }
-    return { ok: true, kind: 'roman', tokens, chords };
-  }
-  const bad = tokens.find((t) => chordInfo(t) === null);
-  if (bad !== undefined) return { ok: false, bad };
-  return { ok: true, kind: 'names', tokens, chords: tokens };
-}
-
-const tidy = (n: string) => (/bb|##/.test(n) ? Note.simplify(n) : n);
-
-/** 把一个和弦从 from 调移到 to 调：'Am' 从 C 到 E → 'C#m'。认不出返回 null */
-export function transposeChord(symbol: string, from: string, to: string): string | null {
-  if (chordInfo(symbol) === null) return null;
-  const [tonic, type, bass] = Chord.tokenize(symbol.trim());
-  const ivl = Interval.distance(from, to);
-  const move = (n: string) => tidy(Note.transpose(n, ivl));
-  return move(tonic) + type + (bass ? `/${move(bass)}` : '');
 }
