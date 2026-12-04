@@ -10,6 +10,7 @@ import { intervalLabel, prettyNote } from '../theory/notes';
 import { useProgress } from '../store/useProgress';
 import { voicingPosition, voicingRange } from '../voicings/range';
 import { searchVoicings } from '../voicings/search';
+import { powerChords } from '../voicings/typeShapes';
 import './ChordToolPage.css';
 
 const PCS = Array.from({ length: 12 }, (_, pc) => pc);
@@ -28,7 +29,11 @@ export function ChordToolPage() {
   const type = CHORD_TYPES[typeIndex];
   const symbol = chordSymbolOf(rootPc, type);
   const info = useMemo(() => chordInfo(symbol), [symbol]);
-  const voicings = useMemo(() => searchVoicings(symbol), [symbol]);
+  // 搜索给强力和弦的是 x3x013 这类怪按法，换成两个标准按法
+  const voicings = useMemo(
+    () => (type.suffix === '5' ? powerChords(rootPc) : searchVoicings(symbol)),
+    [type.suffix, rootPc, symbol],
+  );
   const current = voicings[Math.min(selected, voicings.length - 1)];
 
   // 根音、类型分开设，连点两下也不会用到上一次渲染时的旧值
