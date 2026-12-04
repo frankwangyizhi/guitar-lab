@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PROGRESS, loadProgress, saveProgress, STORAGE_KEY } from './progress';
+import {
+  DEFAULT_PROGRESS, loadProgress, saveProgress, STORAGE_KEY, withFindNoteScore, withLessonComplete,
+} from './progress';
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const data = { ...initial };
@@ -37,5 +39,22 @@ describe('progress store', () => {
     const p = loadProgress(undefined);
     p.completedLessons.push(3);
     expect(DEFAULT_PROGRESS.completedLessons).toEqual([]);
+  });
+});
+
+describe('进度更新', () => {
+  it('withLessonComplete：加进去并排好序；已经完成的原样返回；不改默认值', () => {
+    const p = withLessonComplete(withLessonComplete(DEFAULT_PROGRESS, 2), 0);
+    expect(p.completedLessons).toEqual([0, 2]);
+    expect(withLessonComplete(p, 2)).toBe(p);
+    expect(DEFAULT_PROGRESS.completedLessons).toEqual([]);
+  });
+  it('withFindNoteScore：只在分数更高时更新', () => {
+    const p = withFindNoteScore(DEFAULT_PROGRESS, 'E', 5);
+    expect(p.bestScores.findNote).toEqual({ E: 5 });
+    expect(withFindNoteScore(p, 'E', 3)).toBe(p);
+    expect(withFindNoteScore(p, 'E', 7).bestScores.findNote).toEqual({ E: 7 });
+    expect(withFindNoteScore(p, 'C', -2).bestScores.findNote).toEqual({ E: 5, C: -2 });
+    expect(DEFAULT_PROGRESS.bestScores.findNote).toEqual({});
   });
 });

@@ -48,3 +48,16 @@ export function saveProgress(p: Progress, storage: StorageLike | undefined = def
     // 不保存进度，不报错
   }
 }
+
+/** 标记某课完成；已经完成就原样返回 */
+export function withLessonComplete(p: Progress, id: number): Progress {
+  if (p.completedLessons.includes(id)) return p;
+  return { ...p, completedLessons: [...p.completedLessons, id].sort((a, b) => a - b) };
+}
+
+/** 记录第 0 课某个音的得分，只保留最高分；没有刷新纪录就原样返回 */
+export function withFindNoteScore(p: Progress, note: string, score: number): Progress {
+  const best = p.bestScores.findNote[note];
+  if (best !== undefined && best >= score) return p;
+  return { ...p, bestScores: { ...p.bestScores, findNote: { ...p.bestScores.findNote, [note]: score } } };
+}
