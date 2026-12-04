@@ -97,6 +97,15 @@ code {
   border-radius: 4px;
 }
 
+.app-footer {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 16px 24px 32px;
+  color: var(--text-dim);
+  font-size: 12px;
+}
+.app-footer a { color: var(--text-dim); }
+
 @media (max-width: 767px) {
   .app-header { padding: 10px 16px; gap: 16px; }
   .app-main { padding: 16px; }

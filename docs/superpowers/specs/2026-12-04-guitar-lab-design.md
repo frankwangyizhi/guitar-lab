@@ -38,7 +38,7 @@
 | 界面 | React + TypeScript |
 | 路由 | react-router v7 的 HashRouter（发布成静态文件时不需要服务器改写路径；v8 要求 Node ≥ 22.22，本机是 22.19） |
 | 乐理（音名拼写、和弦/音阶/音程） | tonal |
-| 发声 | Tone.js（PluckSynth，Karplus-Strong 拨弦） |
+| 发声 | Tone.js 的 Sampler + 真吉他采样（University of Iowa MIS 录音，经 tonejs-instruments 整理，CC BY 3.0，页面底部署名） |
 | 样式 | 普通 CSS + CSS 变量，每个组件一个 CSS 文件，不引 Tailwind |
 | 测试 | Vitest |
 | 版本管理 | 本地 git，每完成一个开发步骤提交一次 |
@@ -145,7 +145,8 @@ type Voicing = {
 
 ### 5.4 audio/
 
-- 6 个 PluckSynth 实例，一根弦一个，各自独立发声。
+- 一个 Tone.Sampler，加载 `public/samples/guitar-acoustic/` 里 12 个原声吉他采样（E2 起每隔 3 个半音一个，中间的音变调补出）。最初用的 PluckSynth 实测音准偏低最多 23 音分、高音弦 0.2 秒就衰减完，已弃用。
+- 每根弦记住正在响的音，同一根弦再拨时先放掉前一个音；总输出经过限幅器。
 - 接口：
 
 ```ts

@@ -21,6 +21,12 @@ export function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
+      <footer className="app-footer">
+        吉他采样：University of Iowa Electronic Music Studios 录音，经{' '}
+        <a href="https://github.com/nbrosowsky/tonejs-instruments" target="_blank" rel="noreferrer">tonejs-instruments</a>
+        （Nicholaus Brosowsky）整理，
+        <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a>
+      </footer>
     </div>
   );
 }

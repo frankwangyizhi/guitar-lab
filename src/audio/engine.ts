@@ -1,51 +1,57 @@
 import * as Tone from 'tone';
 import { noteAt, STRING_COUNT, type FretPos } from '../theory/fretboard';
 import type { Voicing } from '../voicings/types';
-import { renderPluck } from './pluck';
+import { SAMPLE_BASE_URL, SAMPLE_FILES } from './samples';
 import { strumEvents } from './schedule';
 
-/** 每根弦的音量。六根弦一起响时总和不超过 1.5，再由限幅器兜底 */
-const VOICE_GAIN = 0.25;
+/** 六根弦一起响时留出余量，再由限幅器兜底 */
+const VOLUME_DB = -8;
 /** 同一根弦被再次拨动时，前一个音用多长时间淡出 */
-const RESTRIKE_FADE_SEC = 0.03;
+const RESTRIKE_RELEASE_SEC = 0.08;
 
-let bus: Tone.Gain | null = null;
-const buffers = new Map<number, Tone.ToneAudioBuffer>();
-/** 每根弦当前在响的音，真吉他一根弦同时只能响一个音 */
-const ringing: (Tone.ToneBufferSource | null)[] = Array(STRING_COUNT).fill(null);
+let loading: Promise<Tone.Sampler> | null = null;
+let sampler: Tone.Sampler | null = null;
+/** 每根弦当前在响的音（MIDI），真吉他一根弦同时只能响一个音 */
+const ringing: (number | null)[] = Array(STRING_COUNT).fill(null);
 
-/** 第一次必须在用户点击里调用（浏览器限制）。成功返回 true，之后重复调用直接返回 true */
+function loadSampler(): Promise<Tone.Sampler> {
+  return new Promise((resolve, reject) => {
+    const limiter = new Tone.Limiter(-1).toDestination();
+    const s: Tone.Sampler = new Tone.Sampler({
+      urls: SAMPLE_FILES,
+      baseUrl: SAMPLE_BASE_URL,
+      release: RESTRIKE_RELEASE_SEC,
+      volume: VOLUME_DB,
+      onload: () => resolve(s),
+      onerror: (e) => reject(e),
+    }).connect(limiter);
+  });
+}
+
+/**
+ * 第一次必须在用户点击里调用（浏览器限制），会等采样加载完。
+ * 成功返回 true；加载失败返回 false，下次调用会重新尝试加载。
+ */
 export async function initAudio(): Promise<boolean> {
   try {
     await Tone.start();
-    if (!bus) bus = new Tone.Gain(VOICE_GAIN).connect(new Tone.Limiter(-1).toDestination());
+    loading ??= loadSampler();
+    sampler = await loading;
     return true;
   } catch {
+    loading = null;
     return false;
   }
 }
 
-/** 每个音高只合成一次，之后复用 */
-function bufferFor(midi: number): Tone.ToneAudioBuffer {
-  let b = buffers.get(midi);
-  if (!b) {
-    const freq = 440 * 2 ** ((midi - 69) / 12);
-    b = Tone.ToneAudioBuffer.fromArray(renderPluck(freq, { sampleRate: Tone.getContext().sampleRate, seed: midi }));
-    buffers.set(midi, b);
-  }
-  return b;
-}
+const freq = (midi: number) => Tone.Frequency(midi, 'midi').toFrequency();
 
 function pluck(string: number, midi: number, time: number): void {
-  if (!bus) return;
-  ringing[string]?.stop(time);
-  const src = new Tone.ToneBufferSource({ url: bufferFor(midi), fadeOut: RESTRIKE_FADE_SEC }).connect(bus);
-  src.onended = () => {
-    if (ringing[string] === src) ringing[string] = null;
-    src.dispose();
-  };
-  src.start(time);
-  ringing[string] = src;
+  if (!sampler) return;
+  const prev = ringing[string];
+  if (prev !== null) sampler.triggerRelease(freq(prev), time);
+  sampler.triggerAttack(freq(midi), time);
+  ringing[string] = midi;
 }
 
 export async function playNote(pos: FretPos): Promise<boolean> {
@@ -62,6 +68,6 @@ export async function strum(v: Voicing, dir: 'down' | 'up' = 'down'): Promise<bo
 }
 
 export function stop(): void {
-  const now = Tone.now();
-  for (const src of ringing) src?.stop(now);
+  sampler?.releaseAll();
+  ringing.fill(null);
 }

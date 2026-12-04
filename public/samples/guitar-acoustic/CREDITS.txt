@@ -1,0 +1,9 @@
+Acoustic guitar samples
+
+Recordings: University of Iowa Electronic Music Studios (Musical Instrument Samples)
+Edited and released by Nicholaus P. Brosowsky in tonejs-instruments
+  https://github.com/nbrosowsky/tonejs-instruments
+License: Creative Commons Attribution 3.0 (CC BY 3.0)
+  https://creativecommons.org/licenses/by/3.0/
+
+Files used here (unchanged): E2 G2 As2 Cs3 E3 G3 As3 Cs4 E4 G4 As4 Cs5 (.mp3)
