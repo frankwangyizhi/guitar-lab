@@ -65,3 +65,15 @@ describe('cagedVoicings', () => {
     }
   });
 });
+
+describe('cagedVoicing 指定根音品位', () => {
+  it('开放的 A 形挪到 12 品，变成横按', () => {
+    expect(cagedVoicing('A', 'major', 'A', 12)).toEqual({
+      frets: [X, 12, 14, 14, 14, 12], rootString: 1, shape: 'A', barre: { fret: 12, fromString: 1, toString: 5 },
+    });
+  });
+  it('那一品上不是这个音、或者放不下，返回 null', () => {
+    expect(cagedVoicing('A', 'major', 'A', 11)).toBeNull();
+    expect(cagedVoicing('E', 'major', 'E', 24)).toBeNull();
+  });
+});

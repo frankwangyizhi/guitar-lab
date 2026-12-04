@@ -25,16 +25,24 @@ const TEMPLATES: Record<Quality, Record<CagedShape, Template>> = {
   },
 };
 
-/** 把一个 CAGED 指型平移到 tonic；放不进 0–15 品时返回 null。平移出开放把位、能横按时带 barre */
-export function cagedVoicing(tonic: string, quality: Quality, shape: CagedShape): Voicing | null {
+/**
+ * 把一个 CAGED 指型平移到 tonic；放不进 0–15 品时返回 null。平移出开放把位、能横按时带 barre。
+ * rootFret 指定根音放在第几品（第 6 课让和弦和音阶 box 对齐用），不指定就取放得下的最低位置。
+ */
+export function cagedVoicing(tonic: string, quality: Quality, shape: CagedShape, rootFret?: number): Voicing | null {
   const pc = pcOf(tonic);
   if (pc === null) return null;
   const t = TEMPLATES[quality][shape];
   const offs = t.offsets.filter((o): o is number => o !== null);
   let r = (((pc - OPEN_MIDI[t.rootString]) % 12) + 12) % 12;
-  if (r + Math.min(...offs) < 0) r += 12;
-  if (r + Math.max(...offs) > MAX_FRET) r -= 12;
-  if (r + Math.min(...offs) < 0) return null;
+  if (rootFret !== undefined) {
+    if ((rootFret - r) % 12 !== 0) return null;
+    r = rootFret;
+  } else {
+    if (r + Math.min(...offs) < 0) r += 12;
+    if (r + Math.max(...offs) > MAX_FRET) r -= 12;
+  }
+  if (r + Math.min(...offs) < 0 || r + Math.max(...offs) > MAX_FRET) return null;
   const frets = t.offsets.map((o) => (o === null ? null : r + o));
   const v: Voicing = { frets, rootString: t.rootString, shape };
   // 用到空弦说明还在开放把位，琴枕就是「横按」，不画横按条
