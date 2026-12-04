@@ -1,7 +1,7 @@
 # Guitar Lab 设计文档
 
 - 日期：2026-12-04
-- 状态：计划 1（地基、查和弦）、计划 2（课程框架、第 0–3 课）、计划 3（查调、和弦进行、第 4–6 课、手机布局、发布）、计划 4（工具页改成点选）已完成
+- 状态：计划 1（地基、查和弦）、计划 2（课程框架、原第 0–3 课）、计划 3（查调、和弦进行、原第 4–6 课、手机布局、发布）、计划 4（工具页改成点选）、计划 5（第 3 课和弦类型）已完成
 - 项目目录：`~/guitar-lab/`
 
 ## 1. 目标与用户
@@ -12,12 +12,12 @@
 
 成功标准：
 - 输入或选择一个和弦（如 G minor），能在指板上看到它的多个按法（CAGED 五个位置），能听到声音。
-- 跟着 7 课主线走完后，能说出任意大调的调内和弦、认出常见和弦进行套路、在指板上找到音程形状和五声音阶 box。
+- 跟着 8 课主线走完后，能说出任意大调的调内和弦、认出常见和弦进行套路、在指板上找到音程形状和五声音阶 box。
 
 ## 2. 范围
 
 **这一版做：**
-- 7 课课程主线（每课讲解步骤 + 练习）
+- 8 课课程主线（每课讲解步骤 + 练习）
 - 工具页：查和弦、查调、和弦进行播放器
 - 合成拨弦音色发声
 - 浏览器本地进度保存
@@ -100,10 +100,11 @@ scaleNotes(tonic: string, type: 'major' | 'minor' | 'major pentatonic' | 'minor 
 diatonicChords(tonic: string, mode: 'major' | 'minor'): { roman: string; symbol: string }[]   // 小调用自然小调
 romanToChords(romans: string[], key: string): string[] | null    // 级数相对大调音阶：大写大三、小写小三，后缀 7 maj7 ° °7 ø7，前缀 b ♭ #
 MAJOR_SEVENTHS: readonly string[]                    // Imaj7 ii7 iii7 IVmaj7 V7 vi7 viiø7
-CHORD_TYPES: readonly ChordType[]                    // 查和弦页的 12 种类型
+CHORD_TYPES: readonly ChordType[]                    // 查和弦页、第 3 课的 13 种类型（含强力和弦 5）
+chordFormula(type: ChordType): string               // 级数公式：sus4 → '1 4 5'
 chordSymbolOf(pc: number, type: ChordType): string   // 根音拼法跟着类型：小三一类用 C♯ G♯，其余用 D♭ A♭
 prettyChord(symbol: string): string                  // 'Bbm7b5' → 'B♭m7♭5'
-PATTERNS: readonly Pattern[]                         // 5 个常用套路（theory/progressions.ts），第 5 课和进行页共用
+PATTERNS: readonly Pattern[]                         // 5 个常用套路（theory/progressions.ts），第 6 课和进行页共用
 intervalLabel(ivl: string): string                    // tonal 音程名 → 级数：'3m' → '♭3'，'5A' → '♯5'
 degreeLabel(notePc: number, rootPc: number): string   // 没有和弦上下文时按半音距离：'1' '♭3' '5' '♭7'
 pcOf(note: string): number | null
@@ -206,8 +207,9 @@ type Lesson = {
 type Step = {
   title: string;
   text: string;                       // 讲解：空行分段，段内换行保留，**粗体**
-  controls?: ('play' | 'labelMode' | 'key' | 'quality' | 'shape' | 'degree')[];
-  init?: Partial<StepState>;          // 进入这一步时覆盖的控件状态（第 3 课第 3 步固定 G minor）
+  controls?: ('play' | 'labelMode' | 'key' | 'quality' | 'shape' | 'degree' | 'chordType')[];
+  types?: string[];                   // 'chordType' 控件能选的类型（后缀）
+  init?: Partial<StepState>;          // 进入这一步时覆盖的控件状态（第 4 课第 3 步固定 G minor）
   view: (ctx: StepContext) => StepView;
 };
 
@@ -220,7 +222,7 @@ type StepView = {
   progression?: { roman: string; name: string; voicing: Voicing; marks: Mark[] }[];   // 演示一段和弦进行
 };
 
-type StepState = { tonicPc: number; quality: 'major' | 'minor'; shape: CagedShape; degree: number };   // 换步骤、换课时沿用；degree 是大调级数 0–6
+type StepState = { tonicPc: number; quality: 'major' | 'minor'; shape: CagedShape; degree: number; chordType: string };   // 换步骤、换课时沿用；degree 是大调级数 0–6，chordType 是和弦类型后缀
 type StepContext = StepState & { tonic: string; labelMode: 'name' | 'degree' };
 ```
 
@@ -231,10 +233,11 @@ type StepContext = StepState & { tonic: string; labelMode: 'name' | 'degree' };
 | 0 | 指板地图 | 12 个音名、全音/半音、各弦空弦音、同一个音在指板上反复出现 | 60 秒内点出 0–12 品所有的某个音（目标音可选），计分 = 找对数 − 点错数，记录每个音的最高分 |
 | 1 | 音程形状 | 八度、纯五度、纯四度、大/小三度在指板上的固定形状；G 和 B 弦之间形状会错一品 | 给一个根音位置，点出指定音程。按 pitch class 判对，八度题不能点根音本身 |
 | 2 | 三和弦 | 大三 = 1 3 5，小三 = 1 ♭3 5；大小三只差三音半音 | 给和弦名和三根相邻的弦，每根弦点一个音，三个音必须恰好覆盖和弦的三个音 |
-| 3 | CAGED | 同一和弦的 5 个指型首尾相接铺满琴颈；用 G minor 做主例 | 显示一个按法，两道四选一：这是什么和弦？这是哪个形（C/A/G/E/D）？ |
-| 4 | 调内和弦 | 大调音阶 → 在每个音上叠三度 → I ii iii IV V vi vii° | 四选一：「某调的第 N 级和弦是什么？」 |
-| 5 | 和弦进行 | I–V–vi–IV、vi–IV–I–V、ii–V–I、卡农（I–V–vi–iii–IV–I–IV–V）、12 小节布鲁斯；为什么好听（属到主的解决、共同音） | ① 听一段随机调的进行，四选一辨认套路；② 四选一：「I–V–vi–IV 在 E 调是哪组和弦？」 |
-| 6 | 音阶指型 | 五声音阶 5 个 box、大调音阶 5 个位置，每个 box 对应一个 CAGED 指型 | 给一个 CAGED 和弦指型，点出它所在位置的五声音阶 box 全部音（大三和弦配大调五声，小三和弦配小调五声） |
+| 3 | 和弦类型 | 字母是根音、后面是类型；5 去掉三音，sus 换掉三音，7 / maj7 / m7 再叠三度，add9 加一个音，aug / dim / m7♭5 / dim7 改五音。13 种类型共用一个 A 形（根音在第 5 弦），换类型只动一两根弦 | 第 1、3、5 题看和弦名选级数公式；第 2、4 题听一个和弦，从大三、小三、5、sus2、sus4、7、maj7、m7 里选类型 |
+| 4 | CAGED | 同一和弦的 5 个指型首尾相接铺满琴颈；用 G minor 做主例 | 显示一个按法，两道四选一：这是什么和弦？这是哪个形（C/A/G/E/D）？ |
+| 5 | 调内和弦 | 大调音阶 → 在每个音上叠三度 → I ii iii IV V vi vii° | 四选一：「某调的第 N 级和弦是什么？」 |
+| 6 | 和弦进行 | I–V–vi–IV、vi–IV–I–V、ii–V–I、卡农（I–V–vi–iii–IV–I–IV–V）、12 小节布鲁斯；为什么好听（属到主的解决、共同音） | ① 听一段随机调的进行，四选一辨认套路；② 四选一：「I–V–vi–IV 在 E 调是哪组和弦？」 |
+| 7 | 音阶指型 | 五声音阶 5 个 box、大调音阶 5 个位置，每个 box 对应一个 CAGED 指型 | 给一个 CAGED 和弦指型，点出它所在位置的五声音阶 box 全部音（大三和弦配大调五声，小三和弦配小调五声） |
 
 ## 7. 练习题型
 
@@ -249,14 +252,14 @@ type StepContext = StepState & { tonic: string; labelMode: 'name' | 'degree' };
 
 每轮 5 题（第 0 课的计时游戏除外）。一轮答对 ≥ 4 题，该课标记为完成。
 
-第 0 课的计时游戏：60 秒内找齐目标音的全部位置才算完成，每个音的最高分记在 `bestScores.findNote`（键为音名）。第 3 课每题显示一个按法（点上不写字），第 1、3、5 题问和弦名，第 2、4 题问指型。
+第 0 课的计时游戏：60 秒内找齐目标音的全部位置才算完成，每个音的最高分记在 `bestScores.findNote`（键为音名）。第 3 课第 1、3、5 题看和弦名选级数公式，第 2、4 题是听辨题（一个和弦）。第 4 课每题显示一个按法（点上不写字），第 1、3、5 题问和弦名，第 2、4 题问指型。
 
-第 5 课第 1、3、5 题问某个进行在某个调是哪组和弦，第 2、4 题是听辨题（`ChoiceQuestion.progression` 带一串按法，「听一下」按 120 bpm 播放，不显示指板）。第 6 课每题显示一个 CAGED 和弦指型，要点出 box 的全部 12 个音，和弦音也要点。
+第 6 课第 1、3、5 题问某个进行在某个调是哪组和弦，第 2、4 题是听辨题（`ChoiceQuestion.progression` 带一串按法，「听一下」按 120 bpm 播放，不显示指板）。第 7 课每题显示一个 CAGED 和弦指型，要点出 box 的全部 12 个音，和弦音也要点。
 
 ## 8. 工具页
 
 **查和弦** `#/tools/chord`
-- 点选：根音一排 12 个按钮，类型一排 12 个（大三、小三、7、maj7、m7、sus2、sus4、add9、dim、dim7、aug、m7♭5）。不打字，不支持斜杠和弦。
+- 点选：根音一排 12 个按钮，类型一排 13 个（大三、小三、5、7、maj7、m7、sus2、sus4、add9、dim、dim7、aug、m7♭5）。不打字，不支持斜杠和弦。选 5 时按法是两个标准强力和弦（根音在第 6 弦、第 5 弦），不用搜索结果。
 - 显示组成音及级数（`G 1 · B♭ ♭3 · D 5`）。
 - 显示 `searchVoicings` 结果的小卡片列表（迷你指板图 + 起始品）。点卡片 → 大指板显示该按法 + 扫弦一次。
 
@@ -266,13 +269,13 @@ type StepContext = StepState & { tonic: string; labelMode: 'name' | 'degree' };
 - 大指板默认显示整条琴颈上的调内音阶音，可切换五声音阶。
 
 **和弦进行播放器** `#/tools/progression`
-- 选调；点「套路」（第 5 课的 5 个）换一整串，或者点「加和弦」（调内三和弦 / 七和弦，可切换）接到最后；「⌫ 删最后一个」「清空」；最多 16 个。进行按级数存，换调整串跟着移。
+- 选调；点「套路」（第 6 课的 5 个）换一整串，或者点「加和弦」（调内三和弦 / 七和弦，可切换）接到最后；「⌫ 删最后一个」「清空」；最多 16 个。进行按级数存，换调整串跟着移。
 - 速度滑块（播放中拖动马上生效）、循环开关（播放中不能改）、播放/停止。
 - 播放时高亮当前和弦，大指板显示 `pickNearest` 选出的按法。
 
 ## 9. 数据与状态
 
-localStorage 键 `guitar-lab:v1`：
+localStorage 键 `guitar-lab:v2`（加第 3 课之前是 `guitar-lab:v1`：读不到 v2 时读 v1，课号 ≥ 3 的加 1，以后只写 v2）：
 
 ```ts
 {
@@ -316,11 +319,12 @@ React 里通过 `ProgressProvider` + `useProgress()` 共享，`update(fn)` 更�
 | 1 | Vite 项目 + Fretboard + theory + 测试 | 临时页面（「指板练习场」，挂在课程入口，计划 2 换成真正的课程）上指板能标出任意音和音阶，测试通过 |
 | 2 | audio + 按法搜索 + 查和弦工具 | 输入任意和弦能看到按法、听到声音 |
 | 3 | 课程框架 + 两种题型 + store + 第 0–2 课 | 前三课能完整学完、练完，进度刷新后仍在 |
-| 4 | CAGED 模板 + 滑动动画 + 第 3 课 | G minor 五个指型能滑动切换 |
-| 5 | 查调 + 进行播放器 + 第 4–5 课 | 进行能循环播放，指板跟随切换 |
-| 6 | 音阶 box 模板 + 第 6 课 | 7 课全部可用 |
+| 4 | CAGED 模板 + 滑动动画 + 第 3 课（现在的第 4 课） | G minor 五个指型能滑动切换 |
+| 5 | 查调 + 进行播放器 + 第 4–5 课（现在的第 5–6 课） | 进行能循环播放，指板跟随切换 |
+| 6 | 音阶 box 模板 + 第 6 课（现在的第 7 课） | 7 课全部可用 |
 | 7 | 手机布局 + `npm run build` + 发布 | 手机上能打开并使用 |
 | 8 | 工具页改成点选（计划 4，设计见 `docs/superpowers/specs/2026-12-04-chord-pickers-design.md`） | 查和弦、和弦进行两页不用打字，重新发布 |
+| 9 | 第 3 课和弦类型（计划 5，设计见 `docs/superpowers/specs/2026-12-04-chord-types-lesson-design.md`） | 第 3 课能学完、练完，原进度不丢，重新发布 |
 
 每一步结束提交一次 git。
 
