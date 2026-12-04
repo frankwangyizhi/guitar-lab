@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { seeded } from '../exercises/random';
 import { makeRound } from '../exercises/round';
 import type { Question } from '../exercises/types';
-import { MAX_FRET, STRING_COUNT, type FretPos } from '../theory/fretboard';
+import { MAX_FRET, noteAt, STRING_COUNT, type FretPos } from '../theory/fretboard';
+import { lowestFret } from '../theory/intervals';
 import { QUALITIES, tonicName } from '../theory/notes';
 import { CAGED_SHAPES } from '../voicings/caged';
 import { LESSONS } from './index';
@@ -122,6 +123,50 @@ describe('第 1 课 音程形状', () => {
       const q = ex.makeQuestion(seeded(seed), 0);
       if (q.kind !== 'fretboard') throw new Error('第 1 课应该是点指板题');
       expect(q.check([q.marks[0].pos]).correct).toBe(false);
+    }
+  });
+});
+
+describe('第 2 课 三和弦', () => {
+  it('第 1 步：三个点的 id 固定，切换大小三时只有三音挪一品（会滑动）', () => {
+    const major = view(2, 0, { tonicPc: 0, quality: 'major' }).marks;
+    const minor = view(2, 0, { tonicPc: 0, quality: 'minor' }).marks;
+    expect(major.map((m) => m.id)).toEqual(['one', 'three', 'five']);
+    expect(minor.map((m) => m.pos.fret)).toEqual([major[0].pos.fret, major[1].pos.fret - 1, major[2].pos.fret]);
+  });
+  it('第 2 步：G 的 E 型横按，大三换小三只有第 3 弦的点挪一品', () => {
+    const major = view(2, 1, { tonicPc: 7, quality: 'major' });
+    const minor = view(2, 1, { tonicPc: 7, quality: 'minor' });
+    expect(major.voicing?.frets).toEqual([3, 5, 5, 4, 3, 3]);
+    expect(minor.voicing?.frets).toEqual([3, 5, 5, 3, 3, 3]);
+    const moved = major.marks.filter((m) => minor.marks.find((x) => x.id === m.id)?.pos.fret !== m.pos.fret);
+    expect(moved.map((m) => m.id)).toEqual(['s3']);
+  });
+  it('第 3 步：只画第 3、2、1 弦上的和弦音', () => {
+    expect(view(2, 2).marks.every((m) => m.pos.string >= 3)).toBe(true);
+  });
+  it('练习：同一根弦点两次、点到和弦外的音都算错', () => {
+    const ex = LESSONS[2].exercise;
+    if (ex.kind !== 'quiz') throw new Error('第 2 课应该是 quiz');
+    for (let seed = 1; seed <= 200; seed++) {
+      const q = ex.makeQuestion(seeded(seed), 0);
+      if (q.kind !== 'fretboard') throw new Error('第 2 课应该是点指板题');
+      const [a, b] = q.check([]).missed;
+      expect(q.check([a, { string: a.string, fret: b.fret }]).each).toEqual([true, false]);
+      const outside = { string: a.string, fret: a.fret === 15 ? 14 : a.fret + 1 };
+      expect(q.check([outside]).each).toEqual([false]);
+    }
+  });
+  it('练习：重复的音只跟前面点对的比，点错的那一下不占用这个音', () => {
+    const ex = LESSONS[2].exercise;
+    if (ex.kind !== 'quiz') throw new Error('第 2 课应该是 quiz');
+    for (let seed = 1; seed <= 200; seed++) {
+      const q = ex.makeQuestion(seeded(seed), 0);
+      if (q.kind !== 'fretboard') throw new Error('第 2 课应该是点指板题');
+      const [a, , c] = q.check([]).missed;
+      // 第二下点在 a 的弦上（同一根弦，算错），音和 c 相同；第三下的 c 仍然算对
+      const w = { string: a.string, fret: lowestFret(noteAt(c).pc, a.string) };
+      expect(q.check([a, w, c]).each).toEqual([true, false, true]);
     }
   });
 });
