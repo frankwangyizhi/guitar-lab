@@ -13,7 +13,7 @@
   - `theory/keys.ts`：调内和弦、级数 → 和弦名、解析和弦进行输入、移调；
   - `voicings/nearest.ts`：就近选按法；
   - `voicings/scaleBoxes.ts`：五声 box / 大调音阶位置模板。
-- **发声用 Tone.Transport 排程。** `playProgression` 每拍下扫一次，用 `Tone.Draw` 把「现在是第几个和弦」同步回界面。小节数、速度范围这些可测的部分放在 `audio/schedule.ts`。
+- **发声用 Tone.Transport 排程。** `playProgression` 每拍下扫一次，用定时器对准声音响起的时刻，把「现在是第几个和弦」同步回界面。小节数、速度范围这些可测的部分放在 `audio/schedule.ts`。
 - **课程框架小幅扩展：**
   - 新控件「级数」；
   - 步骤画面可带一行随控件变化的说明（`caption`）和一段和弦进行（`progression`）；
@@ -22,7 +22,7 @@
 
 **Tech Stack:** 同计划 1、2：
 - Vite 8、React 19、TypeScript 7、react-router 7（HashRouter）
-- tonal 6（这次用到 `Key`）、Tone.js 15（这次用到 `Transport`、`Draw`）
+- tonal 6（这次用到 `Key`）、Tone.js 15（这次用到 `Transport`）
 - Vitest 5、oxlint
 
 不新增任何依赖。
@@ -835,13 +835,12 @@ export async function playProgression(
   if (!(await initAudio())) return false;
   stop();
   const transport = Tone.getTransport();
-  const draw = Tone.getDraw();
   transport.bpm.value = clampBpm(bpm);
   for (const b of progressionBeats(voicings.length)) {
     const v = voicings[b.chord];
     transport.schedule((time) => {
       if (v) for (const e of strumEvents(v, 'down')) pluck(e.string, e.midi, time + e.offsetSec);
-      if (b.beat === 0) draw.schedule(() => onChord(b.chord), time);
+      if (b.beat === 0) atAudioTime(time, () => onChord(b.chord));
     }, b.at);
   }
   const end = `${voicings.length}:0:0`;
@@ -851,10 +850,10 @@ export async function playProgression(
     transport.loop = true;
   } else {
     // 放完只停走带，最后一个和弦让它自然响完
-    transport.schedule((time) => draw.schedule(() => {
+    transport.schedule((time) => atAudioTime(time, () => {
       haltTransport();
       onChord(null);
-    }, time), end);
+    }), end);
   }
   transport.start('+0.05');
   return true;
@@ -865,12 +864,28 @@ export function setTempo(bpm: number): void {
   if (sampler) Tone.getTransport().bpm.value = clampBpm(bpm);
 }
 
+/**
+ * 等声音真正响起时再跑界面回调。不用 Tone.Draw：它靠 requestAnimationFrame，
+ * 页面在后台时不跑，回来后过期的回调直接丢掉，放完了按钮也变不回「播放」。
+ * 定时器在后台只是被放慢，不会丢。
+ */
+const uiTimers = new Set<ReturnType<typeof setTimeout>>();
+function atAudioTime(time: number, fn: () => void): void {
+  const delayMs = Math.max(0, (time - Tone.getContext().immediate()) * 1000);
+  const id = setTimeout(() => {
+    uiTimers.delete(id);
+    fn();
+  }, delayMs);
+  uiTimers.add(id);
+}
+
 function haltTransport(): void {
   const transport = Tone.getTransport();
   transport.stop();
   transport.cancel(0);
   transport.loop = false;
-  Tone.getDraw().cancel(0);
+  for (const id of uiTimers) clearTimeout(id);
+  uiTimers.clear();
 }
 
 /** 停掉和弦进行和所有正在响的音。还没出过声时什么也不做（也免得在用户点击前创建 AudioContext） */
@@ -884,7 +899,7 @@ export function stop(): void {
 
 要点：
 - 位置写成 `'小节:拍:0'`，Transport 按当前 bpm 换算成秒，所以 `setTempo` 播放中改速度马上生效。
-- 回调里的 `time` 是声音真正响起的时刻（比现在早排 0.1 秒左右）。界面更新交给 `Tone.Draw.schedule(fn, time)`，和声音同步。
+- 回调里的 `time` 是声音真正响起的时刻（比现在早排 0.1 秒左右）。界面更新用 `atAudioTime(time, fn)`：按 `time - 现在` 设一个 `setTimeout`。不用 `Tone.Draw`：它靠 `requestAnimationFrame`，页面在后台（切到别的标签页）时不跑，回来后把过期回调直接丢掉，不循环播放时按钮就一直停在「■ 停止」。定时器在后台只是被放慢，不会丢；`stop()` 时全部清掉。
 - 不循环时，放完只停走带、不 `releaseAll`，最后一个和弦自然响完。
 - `stop()` 在页面离开、换题时都会调用。还没出过声（`sampler` 为空）就直接返回，免得在用户点击之前创建 AudioContext，让 Chrome 打警告。
 
@@ -3149,7 +3164,7 @@ publish_files 的规则：发布出去的每个文件都要先看过。
      stop(): void                  // 停掉进行和所有正在响的音；还没出过声时什么也不做
      ```
 
-   - 「进行播放」那条后面加一句：`用 Tone.Transport 排程（位置写成「小节:拍:0」），界面回调经 Tone.Draw 和声音同步。课程里演示用 100 bpm，听辨题用 120 bpm。`
+   - 「进行播放」那条后面加一句：`用 Tone.Transport 排程（位置写成「小节:拍:0」），界面回调用定时器对准声音响起的时刻（不用 Tone.Draw：页面在后台时它会丢掉回调）。课程里演示用 100 bpm，听辨题用 120 bpm。`
 
 6. 「## 6. 课程」的类型代码块：
    - `controls?: ('play' | 'labelMode' | 'key' | 'quality' | 'shape')[];` 改成 `controls?: ('play' | 'labelMode' | 'key' | 'quality' | 'shape' | 'degree')[];`

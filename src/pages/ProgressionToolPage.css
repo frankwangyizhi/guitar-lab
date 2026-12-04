@@ -1,0 +1,9 @@
+.progression-input {
+  font-size: 18px;
+  width: min(100%, 320px);
+}
+.bpm {
+  display: inline-block;
+  min-width: 5.5em;
+  font-variant-numeric: tabular-nums;
+}

@@ -89,13 +89,12 @@ export async function playProgression(
   if (!(await initAudio())) return false;
   stop();
   const transport = Tone.getTransport();
-  const draw = Tone.getDraw();
   transport.bpm.value = clampBpm(bpm);
   for (const b of progressionBeats(voicings.length)) {
     const v = voicings[b.chord];
     transport.schedule((time) => {
       if (v) for (const e of strumEvents(v, 'down')) pluck(e.string, e.midi, time + e.offsetSec);
-      if (b.beat === 0) draw.schedule(() => onChord(b.chord), time);
+      if (b.beat === 0) atAudioTime(time, () => onChord(b.chord));
     }, b.at);
   }
   const end = `${voicings.length}:0:0`;
@@ -105,10 +104,10 @@ export async function playProgression(
     transport.loop = true;
   } else {
     // 放完只停走带，最后一个和弦让它自然响完
-    transport.schedule((time) => draw.schedule(() => {
+    transport.schedule((time) => atAudioTime(time, () => {
       haltTransport();
       onChord(null);
-    }, time), end);
+    }), end);
   }
   transport.start('+0.05');
   return true;
@@ -119,12 +118,28 @@ export function setTempo(bpm: number): void {
   if (sampler) Tone.getTransport().bpm.value = clampBpm(bpm);
 }
 
+/**
+ * 等声音真正响起时再跑界面回调。不用 Tone.Draw：它靠 requestAnimationFrame，
+ * 页面在后台时不跑，回来后过期的回调直接丢掉，放完了按钮也变不回「播放」。
+ * 定时器在后台只是被放慢，不会丢。
+ */
+const uiTimers = new Set<ReturnType<typeof setTimeout>>();
+function atAudioTime(time: number, fn: () => void): void {
+  const delayMs = Math.max(0, (time - Tone.getContext().immediate()) * 1000);
+  const id = setTimeout(() => {
+    uiTimers.delete(id);
+    fn();
+  }, delayMs);
+  uiTimers.add(id);
+}
+
 function haltTransport(): void {
   const transport = Tone.getTransport();
   transport.stop();
   transport.cancel(0);
   transport.loop = false;
-  Tone.getDraw().cancel(0);
+  for (const id of uiTimers) clearTimeout(id);
+  uiTimers.clear();
 }
 
 /** 停掉和弦进行和所有正在响的音。还没出过声时什么也不做（也免得在用户点击前创建 AudioContext） */

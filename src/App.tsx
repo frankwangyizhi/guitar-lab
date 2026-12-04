@@ -2,6 +2,7 @@ import { Navigate, NavLink, Route, Routes } from 'react-router';
 import { ChordToolPage } from './pages/ChordToolPage';
 import { KeyToolPage } from './pages/KeyToolPage';
 import { LessonPage } from './pages/LessonPage';
+import { ProgressionToolPage } from './pages/ProgressionToolPage';
 
 export function App() {
   return (
@@ -21,6 +22,7 @@ export function App() {
           <Route path="/tools" element={<Navigate to="/tools/chord" replace />} />
           <Route path="/tools/chord" element={<ChordToolPage />} />
           <Route path="/tools/key" element={<KeyToolPage />} />
+          <Route path="/tools/progression" element={<ProgressionToolPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
