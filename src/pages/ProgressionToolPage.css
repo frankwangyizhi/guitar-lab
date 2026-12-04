@@ -1,6 +1,8 @@
-.progression-input {
-  font-size: 18px;
-  width: min(100%, 320px);
+.progression-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 .bpm {
   display: inline-block;

@@ -134,6 +134,7 @@ button.link {
   min-width: 0;
 }
 .picker-row .chord-strip { margin: 0; }
+.picker-body > .segmented { align-self: flex-start; }
 .error { color: var(--bad); }
 code {
   background: var(--surface);
