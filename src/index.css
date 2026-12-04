@@ -130,5 +130,8 @@ code {
 
 @media (max-width: 767px) {
   .app-header { padding: 10px 16px; gap: 16px; }
-  .app-main { padding: 16px; }
+  .app-main { padding: 12px; }
+  .card { padding: 8px; }
+  /* 输入框字号不小于 16px，iOS 才不会在点进去时自动放大页面 */
+  input, select { font-size: 16px; }
 }

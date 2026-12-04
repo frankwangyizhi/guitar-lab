@@ -14,3 +14,7 @@
   background: var(--accent);
   color: #1c1a17;
 }
+
+@media (max-width: 767px) {
+  .segmented button { padding: 6px 10px; }
+}

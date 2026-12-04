@@ -49,8 +49,14 @@
 .step-nav a { color: var(--accent); text-decoration: none; }
 .step-nav a:hover { text-decoration: underline; }
 
+.lesson-picker { display: none; }
+
 @media (max-width: 767px) {
   .lesson-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .lesson-nav ol { flex-direction: row; overflow-x: auto; position: static; }
-  .lesson-nav a { white-space: nowrap; }
+  .lesson-nav { display: none; }
+  .lesson-picker {
+    display: block;
+    width: 100%;
+    margin-bottom: 12px;
+  }
 }

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Link, Navigate, NavLink, useParams } from 'react-router';
+import { Link, Navigate, NavLink, useNavigate, useParams } from 'react-router';
 import { LESSONS } from '../lessons';
 import { lessonPath, nextAt, parseStep, prevAt, type StepAt } from '../lessons/route';
 import type { StepState } from '../lessons/types';
@@ -12,6 +12,7 @@ import './LessonPage.css';
 export function LessonPage() {
   const { lessonId, step } = useParams();
   const { progress, update } = useProgress();
+  const navigate = useNavigate();
   const [shared, setShared] = useState<StepState>(() => ({
     tonicPc: pcOf(progress.settings.lastKey) ?? 7,
     quality: 'major',
@@ -59,6 +60,19 @@ export function LessonPage() {
       </aside>
 
       <section className="page lesson-main">
+        {/* 手机上左侧目录收起来，换成这个下拉菜单 */}
+        <select
+          className="lesson-picker"
+          aria-label="选择课程"
+          value={lesson.id}
+          onChange={(e) => navigate(lessonPath(Number(e.target.value), 0))}
+        >
+          {LESSONS.map((l) => (
+            <option key={l.id} value={l.id}>
+              {`第 ${l.id} 课 · ${l.title}${progress.completedLessons.includes(l.id) ? ' ✓' : ''}`}
+            </option>
+          ))}
+        </select>
         <p className="muted lesson-kicker">第 {lesson.id} 课 · {lesson.summary}</p>
         <h1>{lesson.title}</h1>
         <nav className="pill-tabs step-tabs" aria-label="本课步骤">
