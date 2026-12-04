@@ -74,7 +74,7 @@ export function searchVoicings(symbol: string): Voicing[] {
     enumerate(options, (frets) => {
       const key = frets.map((f) => (f === null ? 'x' : f)).join('-');
       if (found.has(key)) return;
-      const scored = evaluate(frets, required, bassPc);
+      const scored = evaluateVoicing(frets, required, bassPc);
       if (scored) found.set(key, scored);
     });
   }
@@ -97,7 +97,11 @@ function better(a: Scored, b: Scored): boolean {
   return a.openCount < b.openCount; // 同分时优先少用空弦
 }
 
-function evaluate(frets: (number | null)[], required: number[], bassPc: number): Scored | null {
+/**
+ * 检查一个按法是否满足全部硬性条件：含全部必需音、最低音对、至少 4 根弦发声、
+ * 最低发声弦之上最多 1 根哑弦、手指 ≤ 4。满足就打分，否则返回 null。CAGED 模板的测试也用它。
+ */
+export function evaluateVoicing(frets: (number | null)[], required: number[], bassPc: number): Scored | null {
   const sounded = frets.filter((f) => f !== null).length;
   if (sounded < 4) return null;
   const lowest = frets.findIndex((f) => f !== null);
