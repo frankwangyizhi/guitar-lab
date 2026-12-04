@@ -7,6 +7,7 @@ import { RichText } from '../../components/RichText/RichText';
 import { Segmented, type SegmentedOption } from '../../components/Segmented/Segmented';
 import type { Control, ProgressionChord, Step, StepContext, StepState } from '../../lessons/types';
 import { useProgress } from '../../store/useProgress';
+import { chordTypeOf } from '../../theory/chords';
 import { ROMANS } from '../../theory/keys';
 import { prettyNote, tonicName, type Quality } from '../../theory/notes';
 import { CAGED_SHAPES } from '../../voicings/caged';
@@ -48,6 +49,8 @@ export function StepPanel({ step, initial, onShare }: Props) {
   const view = step.view(ctx);
   const controls = step.controls ?? [];
   const has = (c: Control) => controls.includes(c);
+  // 有类型切换时根音按类型拼（C♯m、D♭7），和查和弦页一致；否则按大小三
+  const spelling: Quality = has('chordType') ? (chordTypeOf(state.chordType).minorish ? 'minor' : 'major') : state.quality;
   const chords = view.progression;
   const at = chords ? Math.min(current, chords.length - 1) : 0;
   const shown = chords ? chords[at] : view;
@@ -103,10 +106,18 @@ export function StepPanel({ step, initial, onShare }: Props) {
               根音
               <select value={state.tonicPc} onChange={(e) => change({ tonicPc: Number(e.target.value) })}>
                 {PCS.map((pc) => (
-                  <option key={pc} value={pc}>{prettyNote(tonicName(pc, state.quality))}</option>
+                  <option key={pc} value={pc}>{prettyNote(tonicName(pc, spelling))}</option>
                 ))}
               </select>
             </label>
+          )}
+          {has('chordType') && (
+            <Segmented
+              label="和弦类型"
+              options={(step.types ?? []).map((s) => ({ value: s, text: chordTypeOf(s).text }))}
+              value={state.chordType}
+              onChange={(chordType) => change({ chordType })}
+            />
           )}
           {has('quality') && (
             <Segmented label="大三或小三" options={QUALITY_OPTIONS} value={state.quality} onChange={(quality) => change({ quality })} />

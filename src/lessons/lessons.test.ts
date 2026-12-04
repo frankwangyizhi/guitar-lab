@@ -5,6 +5,7 @@ import { makeRound } from '../exercises/round';
 import type { Question } from '../exercises/types';
 import { MAX_FRET, noteAt, STRING_COUNT, type FretPos } from '../theory/fretboard';
 import { lowestFret } from '../theory/intervals';
+import { CHORD_TYPES } from '../theory/chords';
 import { diatonicChords } from '../theory/keys';
 import { QUALITIES, tonicName } from '../theory/notes';
 import { CAGED_SHAPES } from '../voicings/caged';
@@ -13,12 +14,17 @@ import type { StepContext } from './types';
 
 const LABEL_MODES = ['name', 'degree'] as const;
 const CONTEXTS: StepContext[] = [];
+// 类型轮流取，不做全组合，免得测试变慢
+let n = 0;
 for (let tonicPc = 0; tonicPc < 12; tonicPc++) {
   for (const quality of QUALITIES) {
     for (const shape of CAGED_SHAPES) {
       for (const labelMode of LABEL_MODES) {
         for (let degree = 0; degree < 7; degree++) {
-          CONTEXTS.push({ tonicPc, quality, shape, degree, labelMode, tonic: tonicName(tonicPc, quality) });
+          CONTEXTS.push({
+            tonicPc, quality, shape, degree, labelMode, tonic: tonicName(tonicPc, quality),
+            chordType: CHORD_TYPES[n++ % CHORD_TYPES.length].suffix,
+          });
         }
       }
     }
@@ -29,7 +35,9 @@ const onBoard = (p: FretPos) => p.string >= 0 && p.string < STRING_COUNT && p.fr
 
 /** 某课某步在指定状态下的画面；默认 G 大三、E 形、I 级、音名 */
 function view(lessonId: number, stepIndex: number, patch: Partial<StepContext> = {}) {
-  const ctx: StepContext = { tonicPc: 7, quality: 'major', shape: 'E', degree: 0, labelMode: 'name', tonic: 'G', ...patch };
+  const ctx: StepContext = {
+    tonicPc: 7, quality: 'major', shape: 'E', degree: 0, chordType: '', labelMode: 'name', tonic: 'G', ...patch,
+  };
   return LESSONS[lessonId].steps[stepIndex].view({ ...ctx, tonic: patch.tonic ?? tonicName(ctx.tonicPc, ctx.quality) });
 }
 

@@ -18,6 +18,7 @@ export function LessonPage() {
     quality: 'major',
     shape: 'E',
     degree: 0,
+    chordType: '',
   }));
   const share = useCallback(
     (s: StepState) => {
