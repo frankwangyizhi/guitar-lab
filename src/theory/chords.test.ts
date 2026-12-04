@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CHORD_TYPES, chordInfo, chordSymbolOf, prettyChord, rootName, triadSymbol, type ChordType } from './chords';
+import {
+  CHORD_TYPES, chordFormula, chordInfo, chordSymbolOf, chordTypeOf, prettyChord, rootName, triadSymbol, type ChordType,
+} from './chords';
 import { pcOf } from './notes';
 
 describe('chordInfo', () => {
@@ -43,11 +45,11 @@ describe('查和弦页的和弦类型', () => {
     return t;
   };
 
-  it('12 种类型，按钮上的字不重复', () => {
-    expect(CHORD_TYPES.map((t) => t.text)).toEqual(['大三', '小三', '7', 'maj7', 'm7', 'sus2', 'sus4', 'add9', 'dim', 'dim7', 'aug', 'm7♭5']);
+  it('13 种类型，按钮上的字不重复', () => {
+    expect(CHORD_TYPES.map((t) => t.text)).toEqual(['大三', '小三', '5', '7', 'maj7', 'm7', 'sus2', 'sus4', 'add9', 'dim', 'dim7', 'aug', 'm7♭5']);
   });
 
-  it('12 个根音 × 12 种类型拼出来的和弦名都认得，根音对', () => {
+  it('12 个根音 × 13 种类型拼出来的和弦名都认得，根音对', () => {
     for (let pc = 0; pc < 12; pc++) {
       for (const t of CHORD_TYPES) {
         const symbol = chordSymbolOf(pc, t);
@@ -71,5 +73,19 @@ describe('查和弦页的和弦类型', () => {
     expect(prettyChord('Bbm7b5')).toBe('B♭m7♭5');
     expect(prettyChord('F#add9')).toBe('F♯add9');
     expect(prettyChord('Cmaj7')).toBe('Cmaj7');
+    expect(prettyChord('Bb5')).toBe('B♭5');
+  });
+
+  it('chordTypeOf 按后缀找；找不到就报错', () => {
+    expect(chordTypeOf('sus4').text).toBe('sus4');
+    expect(chordTypeOf('').text).toBe('大三');
+    expect(() => chordTypeOf('xyz')).toThrow();
+  });
+
+  it('chordFormula：13 种类型的级数公式各不相同', () => {
+    expect(CHORD_TYPES.map(chordFormula)).toEqual([
+      '1 3 5', '1 ♭3 5', '1 5', '1 3 5 ♭7', '1 3 5 7', '1 ♭3 5 ♭7', '1 2 5', '1 4 5', '1 3 5 9',
+      '1 ♭3 ♭5', '1 ♭3 ♭5 𝄫7', '1 3 ♯5', '1 ♭3 ♭5 ♭7',
+    ]);
   });
 });

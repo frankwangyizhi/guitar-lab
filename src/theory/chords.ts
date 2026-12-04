@@ -1,5 +1,5 @@
 import { Chord } from 'tonal';
-import { prettyNote, tonicName, type Quality } from './notes';
+import { intervalLabel, prettyNote, tonicName, type Quality } from './notes';
 
 export type ChordInfo = {
   symbol: string;
@@ -37,6 +37,7 @@ export type ChordType = { suffix: string; text: string; minorish: boolean };
 export const CHORD_TYPES: readonly ChordType[] = [
   { suffix: '', text: '大三', minorish: false },
   { suffix: 'm', text: '小三', minorish: true },
+  { suffix: '5', text: '5', minorish: false },
   { suffix: '7', text: '7', minorish: false },
   { suffix: 'maj7', text: 'maj7', minorish: false },
   { suffix: 'm7', text: 'm7', minorish: true },
@@ -62,4 +63,17 @@ export function chordSymbolOf(pc: number, type: ChordType): string {
 /** 和弦名的显示写法：'Bbm7b5' → 'B♭m7♭5' */
 export function prettyChord(symbol: string): string {
   return prettyNote(symbol).replace(/b(?=\d)/g, '♭');
+}
+
+/** 按后缀找和弦类型；找不到说明调用方写错了 */
+export function chordTypeOf(suffix: string): ChordType {
+  const t = CHORD_TYPES.find((x) => x.suffix === suffix);
+  if (!t) throw new Error(`没有和弦类型 ${suffix}`);
+  return t;
+}
+
+/** 级数公式：sus4 → '1 4 5'，dim7 → '1 ♭3 ♭5 𝄫7' */
+export function chordFormula(type: ChordType): string {
+  const info = chordInfo(chordSymbolOf(0, type));
+  return info ? info.intervals.map(intervalLabel).join(' ') : '';
 }
