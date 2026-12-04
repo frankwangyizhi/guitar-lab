@@ -1,4 +1,4 @@
-import { noteAt } from '../theory/fretboard';
+import { noteAt, type FretPos } from '../theory/fretboard';
 import type { Voicing } from '../voicings/types';
 
 export type NoteEvent = { string: number; midi: number; offsetSec: number };
@@ -17,4 +17,11 @@ export function strumEvents(v: Voicing, dir: 'down' | 'up'): NoteEvent[] {
     midi: noteAt({ string: x.string, fret: x.fret }).midi,
     offsetSec: i * STRUM_GAP_SEC,
   }));
+}
+
+/** 一个接一个弹（音程、琶音示范）时相邻两个音的间隔 */
+export const SEQUENCE_GAP_SEC = 0.45;
+
+export function sequenceEvents(positions: FretPos[], gapSec = SEQUENCE_GAP_SEC): NoteEvent[] {
+  return positions.map((p, i) => ({ string: p.string, midi: noteAt(p).midi, offsetSec: i * gapSec }));
 }

@@ -2,7 +2,7 @@ import * as Tone from 'tone';
 import { noteAt, STRING_COUNT, type FretPos } from '../theory/fretboard';
 import type { Voicing } from '../voicings/types';
 import { SAMPLE_BASE_URL, SAMPLE_FILES } from './samples';
-import { strumEvents } from './schedule';
+import { sequenceEvents, strumEvents } from './schedule';
 
 /** 六根弦一起响时留出余量，再由限幅器兜底 */
 const VOLUME_DB = -8;
@@ -64,6 +64,14 @@ export async function strum(v: Voicing, dir: 'down' | 'up' = 'down'): Promise<bo
   if (!(await initAudio())) return false;
   const t0 = Tone.now() + 0.01;
   for (const e of strumEvents(v, dir)) pluck(e.string, e.midi, t0 + e.offsetSec);
+  return true;
+}
+
+/** 一个接一个弹（音程、琶音示范） */
+export async function playSequence(positions: FretPos[]): Promise<boolean> {
+  if (!(await initAudio())) return false;
+  const t0 = Tone.now() + 0.01;
+  for (const e of sequenceEvents(positions)) pluck(e.string, e.midi, t0 + e.offsetSec);
   return true;
 }
 
