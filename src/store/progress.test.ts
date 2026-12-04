@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_PROGRESS, loadProgress, saveProgress, STORAGE_KEY } from './progress';
+
+function memoryStorage(initial: Record<string, string> = {}) {
+  const data = { ...initial };
+  return {
+    getItem: (k: string) => data[k] ?? null,
+    setItem: (k: string, v: string) => {
+      data[k] = v;
+    },
+    data,
+  };
+}
+
+describe('progress store', () => {
+  it('没有存储时返回默认值', () => {
+    expect(loadProgress(undefined)).toEqual(DEFAULT_PROGRESS);
+  });
+  it('存了再读，内容一致', () => {
+    const s = memoryStorage();
+    const p = { ...DEFAULT_PROGRESS, completedLessons: [0, 1] };
+    saveProgress(p, s);
+    expect(loadProgress(s)).toEqual(p);
+  });
+  it('JSON 损坏时返回默认值', () => {
+    expect(loadProgress(memoryStorage({ [STORAGE_KEY]: '{oops' }))).toEqual(DEFAULT_PROGRESS);
+  });
+  it('缺字段时用默认值补齐', () => {
+    const s = memoryStorage({ [STORAGE_KEY]: JSON.stringify({ settings: { labelMode: 'degree' } }) });
+    expect(loadProgress(s).settings).toEqual({ labelMode: 'degree', lastKey: 'G' });
+  });
+  it('写入抛错时不报错', () => {
+    const s = { getItem: () => null, setItem: () => { throw new Error('quota'); } };
+    expect(() => saveProgress(DEFAULT_PROGRESS, s)).not.toThrow();
+  });
+  it('返回的默认值是副本，改它不影响 DEFAULT_PROGRESS', () => {
+    const p = loadProgress(undefined);
+    p.completedLessons.push(3);
+    expect(DEFAULT_PROGRESS.completedLessons).toEqual([]);
+  });
+});
