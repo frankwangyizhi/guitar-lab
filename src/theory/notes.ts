@@ -34,3 +34,19 @@ const DEGREE_BY_SEMITONE = ['1', '♭2', '2', '♭3', '3', '4', '♭5', '5', '�
 export function degreeLabel(notePc: number, rootPc: number): string {
   return DEGREE_BY_SEMITONE[(((notePc - rootPc) % 12) + 12) % 12];
 }
+
+export type Quality = 'major' | 'minor';
+export const QUALITIES: readonly Quality[] = ['major', 'minor'];
+
+const MAJOR_TONICS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+const MINOR_TONICS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
+
+/** 作为调或和弦根音时的常见拼法：大调用 D♭、A♭，小调用 C♯、G♯（避免出现 F♭、B♯） */
+export function tonicName(pc: number, quality: Quality): string {
+  return (quality === 'major' ? MAJOR_TONICS : MINOR_TONICS)[((pc % 12) + 12) % 12];
+}
+
+/** 这个根音的上下文里，调外音用降号拼还是用升号拼 */
+export function prefersFlats(tonic: string): boolean {
+  return tonic === 'F' || tonic.slice(1).startsWith('b');
+}

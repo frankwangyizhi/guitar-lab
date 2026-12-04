@@ -1,4 +1,5 @@
 import { Chord } from 'tonal';
+import type { Quality } from './notes';
 
 export type ChordInfo = {
   symbol: string;
@@ -23,4 +24,9 @@ export function chordInfo(symbol: string): ChordInfo | null {
     intervals: base.intervals,
     ...(c.bass ? { bass: c.bass } : {}),
   };
+}
+
+/** 三和弦符号：大三就是根音（'G'），小三加 m（'Gm'） */
+export function triadSymbol(tonic: string, quality: Quality): string {
+  return quality === 'minor' ? `${tonic}m` : tonic;
 }

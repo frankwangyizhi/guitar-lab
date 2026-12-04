@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { noteAt, positionsOf } from './fretboard';
+import { noteAt, positionsOf, samePos } from './fretboard';
 
 describe('fretboard', () => {
   it('第 6 弦 3 品是 G', () => {
@@ -18,5 +18,13 @@ describe('fretboard', () => {
   });
   it('默认范围是 0–15 品', () => {
     expect(positionsOf(0).every((p) => p.fret >= 0 && p.fret <= 15)).toBe(true);
+  });
+});
+
+describe('samePos', () => {
+  it('弦和品都相同才算同一个位置', () => {
+    expect(samePos({ string: 1, fret: 3 }, { string: 1, fret: 3 })).toBe(true);
+    expect(samePos({ string: 1, fret: 3 }, { string: 2, fret: 3 })).toBe(false);
+    expect(samePos({ string: 1, fret: 3 }, { string: 1, fret: 4 })).toBe(false);
   });
 });

@@ -25,3 +25,7 @@ export function positionsOf(
   }
   return out;
 }
+
+export function samePos(a: FretPos, b: FretPos): boolean {
+  return a.string === b.string && a.fret === b.fret;
+}
