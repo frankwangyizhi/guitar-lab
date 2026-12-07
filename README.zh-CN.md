@@ -41,3 +41,7 @@ npm run build    # 打包到 dist/
 另有一份 Claude 私人 artifact：https://claude.ai/artifact/UQE6WgXSeLwxFeNTTb2hqg 。更新时重新 build，再用 publish_files 带上 slug 和 base_version、`mode: "replace"` 发布到同一个 artifact。
 
 设计文档：`docs/superpowers/specs/2026-12-04-guitar-lab-design.md`
+
+## 许可
+
+代码用 [MIT 许可](LICENSE)。`public/samples/` 里的吉他采样不在其内，沿用原来的 CC BY 3.0（出处见 `public/samples/guitar-acoustic/CREDITS.txt`）。

@@ -49,3 +49,7 @@ Design notes and plans (in Chinese) are in `docs/superpowers/`.
 ## Credits
 
 Guitar samples were recorded by the University of Iowa Electronic Music Studios and compiled in [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments) by Nicholaus Brosowsky, licensed [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). See `public/samples/guitar-acoustic/CREDITS.txt`.
+
+## License
+
+The code is released under the [MIT License](LICENSE). The guitar samples in `public/samples/` keep their own license, CC BY 3.0 (see Credits above).
