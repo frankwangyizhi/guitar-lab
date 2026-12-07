@@ -335,4 +335,5 @@ React 里通过 `ProgressProvider` + `useProgress()` 共享，`update(fn)` 更�
 
 - 本地：`npm run dev` 开发，`npm run build` 生成 `dist/`。
 - 发布：把 `dist/` 发布成 Claude 私人 Artifact 链接，电脑和手机都能打开；以后有更新就重新发布。
-- GitHub：非必需。等用户决定要做异地备份或作品集展示时，再建仓库推送（默认私有）。
+- GitHub：公开仓库 https://github.com/frankwangyizhi/guitar-lab 。推到 `main` 时 GitHub Actions（`.github/workflows/deploy.yml`）跑测试、打包，发布到 GitHub Pages：https://frankwangyizhi.github.io/guitar-lab/ 。`base: './'` 加 HashRouter，放在子路径下也不用改配置。
+- README：`README.md` 英文为主，`README.zh-CN.md` 中文。

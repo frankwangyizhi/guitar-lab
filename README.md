@@ -1,39 +1,51 @@
 # Guitar Lab
 
-一个可互动的吉他乐理学习网页：在指板上看和弦、音程、音阶，能听到声音。
+[中文说明](README.zh-CN.md)
 
-## 内容
+An interactive guitar theory site: see chords, intervals and scales on the fretboard, and hear them played on a real guitar.
 
-- 课程 `#/learn`：
-  - 第 0 课 指板地图
-  - 第 1 课 音程形状
-  - 第 2 课 三和弦
-  - 第 3 课 和弦类型
-  - 第 4 课 CAGED
-  - 第 5 课 调内和弦
-  - 第 6 课 和弦进行
-  - 第 7 课 音阶指型
+**Try it:** https://frankwangyizhi.github.io/guitar-lab/
 
-  每课有讲解步骤和练习。进度存在浏览器本地。
-- 工具：
-  - `#/tools/chord` 查和弦：点选根音和类型，看全琴颈按法，听扫弦；
-  - `#/tools/key` 查调：调内和弦、音阶 / 五声音阶；
-  - `#/tools/progression` 和弦进行：点常用套路或调内和弦拼一串，循环播放，换调。
-- 右上角可以切换中文 / English，选择会记住；课程讲解和练习题也都有英文版。
+## What's inside
 
-## 运行
+- **Lessons**, each with step-by-step explanations and a practice round:
+  0. Fretboard map
+  1. Interval shapes
+  2. Triads
+  3. Chord types
+  4. CAGED
+  5. Chords in a key
+  6. Chord progressions
+  7. Scale shapes
+
+  Progress is saved in your browser.
+- **Tools**:
+  - **Chord finder**: pick a root and a chord type, see shapes across the neck, hear it strummed.
+  - **Key finder**: the chords in a key, plus the full and pentatonic scales.
+  - **Progressions**: build a progression from common patterns or the chords in a key, loop it, change key.
+- **中文 / English** switch at the top right; your choice is remembered.
+
+Works on desktop and phone.
+
+## Built with
+
+React 19, TypeScript and Vite; [tonal](https://github.com/tonaljs/tonal) for the music theory, [Tone.js](https://tonejs.github.io/) for sound, Vitest for tests.
+
+## Run it locally
 
 ```bash
-npm install      # 第一次
-npm run dev      # 开发，浏览器打开 http://localhost:5173
-npm test         # 跑单元测试
-npm run build    # 打包到 dist/
+npm install
+npm run dev      # then open http://localhost:5173
+npm test         # unit tests
+npm run build    # production build in dist/
 ```
 
-## 发布
+## Deploy
 
-`npm run build` 生成 `dist/`，整个目录发布成 Claude 私人 artifact：https://claude.ai/artifact/UQE6WgXSeLwxFeNTTb2hqg
+Every push to `main` runs the tests, builds the site and publishes it to GitHub Pages (`.github/workflows/deploy.yml`).
 
-更新时重新 build，再用 publish_files 带上 slug 和 base_version、`mode: "replace"` 发布到同一个 artifact。
+Design notes and plans (in Chinese) are in `docs/superpowers/`.
 
-设计文档：`docs/superpowers/specs/2026-12-04-guitar-lab-design.md`
+## Credits
+
+Guitar samples were recorded by the University of Iowa Electronic Music Studios and compiled in [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments) by Nicholaus Brosowsky, licensed [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). See `public/samples/guitar-acoustic/CREDITS.txt`.
