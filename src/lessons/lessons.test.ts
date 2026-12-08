@@ -9,9 +9,10 @@ import type { Text } from '../i18n/text';
 import { lowestFret } from '../theory/intervals';
 import { CHORD_TYPES, chordInfo } from '../theory/chords';
 import { diatonicChords } from '../theory/keys';
-import { MODES } from '../theory/modes';
+import { MODES, modeTonic } from '../theory/modes';
 import { intervalLabel, QUALITIES, tonicName } from '../theory/notes';
 import { CAGED_SHAPES } from '../voicings/caged';
+import { modeRun } from './08-modes';
 import { LESSONS } from './index';
 import type { StepContext } from './types';
 
@@ -427,6 +428,65 @@ describe('第 7 课 音阶指型', () => {
         (p) => p.fret <= 15 && !box.some((b) => b.string === p.string && b.fret === p.fret),
       )!;
       expect(q.check([box[0], outside]).each).toEqual([true, false]);
+    }
+  });
+});
+
+describe('第 8 课 调式', () => {
+  it('第 1 步：D Dorian 是 C 大调的音从 D 开始，只有 D 是红色，没有紫色', () => {
+    const v = view(8, 0, { mode: 'dorian' });
+    expect(v.caption).toEqual({
+      zh: 'D Dorian = C 大调的音从 D 开始：D E F G A B C',
+      en: 'D Dorian = the C major notes starting from D: D E F G A B C',
+    });
+    expect(new Set(v.marks.filter((m) => m.role === 'root').map((m) => m.label))).toEqual(new Set(['D']));
+    expect(new Set(v.marks.map((m) => m.role))).toEqual(new Set(['root', 'other']));
+    expect(view(8, 0, { mode: 'dorian', labelMode: 'degree' }).marks.find((m) => m.pos.string === 0 && m.pos.fret === 1)?.label).toBe('♭3');
+  });
+  it('modeRun：12 个根音 × 7 个调式，15 个音先升一个八度再降回根音', () => {
+    for (let pc = 0; pc < 12; pc++) {
+      for (const m of MODES) {
+        const midis = modeRun(modeTonic(pc, m.name), m.name).map((p) => noteAt(p).midi);
+        expect(midis).toHaveLength(15);
+        expect(midis[0] % 12).toBe(pc);
+        expect(midis[7] - midis[0]).toBe(12);
+        for (let i = 1; i < 8; i++) expect(midis[i]).toBeGreaterThan(midis[i - 1]);
+        expect(midis.slice(8)).toEqual(midis.slice(0, 7).reverse());
+      }
+    }
+  });
+  it('第 2 步：G Dorian，E 是紫色，和弦循环两个和弦，音阶 15 个音', () => {
+    const v = view(8, 1, { mode: 'dorian' });
+    expect(v.caption).toEqual({ zh: 'G Dorian = G A B♭ C D E F · 1 2 ♭3 4 5 6 ♭7', en: 'G Dorian = G A B♭ C D E F · 1 2 ♭3 4 5 6 ♭7' });
+    expect(new Set(v.marks.filter((m) => m.role === 'seventh').map((m) => m.label))).toEqual(new Set(['E']));
+    expect(v.marks.filter((m) => m.role === 'root').every((m) => m.label === 'G')).toBe(true);
+    expect(v.backing).toHaveLength(2);
+    expect(v.sequence).toHaveLength(15);
+  });
+  it('第 6 步：D Dorian 在 C 大调的 E 形 box，根音 D 红色，B 紫色', () => {
+    const v = view(8, 5, { tonicPc: 2, mode: 'dorian' });
+    expect(v.caption?.zh).toMatch(/^D Dorian 在 C 大调的 E 形 box · \d+–\d+ 品$/);
+    expect(v.caption?.en).toMatch(/^D Dorian in the E-shape box of C major · frets \d+–\d+$/);
+    expect(v.marks.some((m) => m.role === 'root' && m.label === 'D')).toBe(true);
+    expect(new Set(v.marks.filter((m) => m.role === 'seventh').map((m) => m.label))).toEqual(new Set(['B']));
+  });
+  it('练习：第 2、4 题是听辨（和弦循环 + 15 个音），100 轮里七个调式都出现过', () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 100; seed++) {
+      const q = question(8, seed, 1);
+      if (q.kind !== 'choice') throw new Error('第 8 课应该是四选一');
+      expect(q.melody).toHaveLength(15);
+      expect(q.progression?.length).toBeGreaterThanOrEqual(2);
+      seen.add(q.options[q.answer].en);
+    }
+    expect(seen.size).toBe(7);
+  });
+  it('练习：第 1、3、5 题不带声音', () => {
+    for (let seed = 1; seed <= 50; seed++) {
+      const q = question(8, seed, 0);
+      if (q.kind !== 'choice') throw new Error('第 8 课应该是四选一');
+      expect(q.progression).toBeUndefined();
+      expect(q.melody).toBeUndefined();
     }
   });
 });
