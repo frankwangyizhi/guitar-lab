@@ -2,7 +2,7 @@ import * as Tone from 'tone';
 import { noteAt, STRING_COUNT, type FretPos } from '../theory/fretboard';
 import type { Voicing } from '../voicings/types';
 import { SAMPLE_BASE_URL, SAMPLE_FILES } from './samples';
-import { clampBpm, progressionBeats, sequenceEvents, strumEvents } from './schedule';
+import { clampBpm, overChordsPlan, progressionBeats, sequenceEvents, strumEvents } from './schedule';
 
 /** 六根弦一起响时留出余量，再由限幅器兜底 */
 const VOLUME_DB = -8;
@@ -109,6 +109,38 @@ export async function playProgression(
       onChord(null);
     }), end);
   }
+  transport.start('+0.05');
+  return true;
+}
+
+/** 伴奏和弦比音阶轻 */
+const BACKING_VELOCITY = 0.6;
+
+/**
+ * 在和弦循环上弹一串音（调式示范、听辨题），见 overChordsPlan。放完调用 onDone；再次调用会先停掉正在播的。
+ * 伴奏当作另一把吉他：不占 ringing（音阶的音不会掐掉和弦），每次扫弦响半小节。
+ */
+export async function playOverChords(chords: Voicing[], notes: FretPos[], bpm: number, onDone: () => void): Promise<boolean> {
+  if (!(await initAudio())) return false;
+  stop();
+  const transport = Tone.getTransport();
+  transport.bpm.value = clampBpm(bpm);
+  const plan = overChordsPlan(chords.length, notes.length);
+  for (const c of plan.chords) {
+    const v = chords[c.chord];
+    transport.schedule((time) => {
+      const dur = Tone.Time('2n').toSeconds();
+      for (const e of strumEvents(v, 'down')) sampler?.triggerAttackRelease(freq(e.midi), dur, time + e.offsetSec, BACKING_VELOCITY);
+    }, c.at);
+  }
+  for (const n of plan.notes) {
+    const p = notes[n.note];
+    transport.schedule((time) => pluck(p.string, noteAt(p).midi, time), n.at);
+  }
+  transport.schedule((time) => atAudioTime(time, () => {
+    haltTransport();
+    onDone();
+  }), plan.end);
   transport.start('+0.05');
   return true;
 }

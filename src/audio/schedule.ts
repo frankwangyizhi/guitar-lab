@@ -47,3 +47,19 @@ export function progressionBeats(chordCount: number): Beat[] {
   }
   return beats;
 }
+
+/** 和弦循环上弹一串音：和弦和音在走带上的位置，end 是放完的位置 */
+export type OverChordsPlan = { chords: { chord: number; at: string }[]; notes: { note: number; at: string }[]; end: string };
+
+/** 音每拍一个，从第一拍开始；和弦每小节换一个、循环，每小节第 1、3 拍各扫一次 */
+export function overChordsPlan(chordCount: number, noteCount: number): OverChordsPlan {
+  const bars = Math.ceil(noteCount / BEATS_PER_CHORD);
+  const chords = chordCount === 0
+    ? []
+    : Array.from({ length: bars }, (_, bar) => [0, 2].map((beat) => ({ chord: bar % chordCount, at: `${bar}:${beat}:0` }))).flat();
+  const notes = Array.from({ length: noteCount }, (_, note) => ({
+    note,
+    at: `${Math.floor(note / BEATS_PER_CHORD)}:${note % BEATS_PER_CHORD}:0`,
+  }));
+  return { chords, notes, end: `${bars}:0:0` };
+}
