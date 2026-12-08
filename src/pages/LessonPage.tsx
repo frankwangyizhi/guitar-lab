@@ -21,6 +21,7 @@ export function LessonPage() {
     shape: 'E',
     degree: 0,
     chordType: '',
+    mode: 'dorian',
   }));
   const share = useCallback(
     (s: StepState) => {

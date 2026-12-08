@@ -9,6 +9,7 @@ import type { Text } from '../i18n/text';
 import { lowestFret } from '../theory/intervals';
 import { CHORD_TYPES, chordInfo } from '../theory/chords';
 import { diatonicChords } from '../theory/keys';
+import { MODES } from '../theory/modes';
 import { intervalLabel, QUALITIES, tonicName } from '../theory/notes';
 import { CAGED_SHAPES } from '../voicings/caged';
 import { LESSONS } from './index';
@@ -26,6 +27,7 @@ for (let tonicPc = 0; tonicPc < 12; tonicPc++) {
           CONTEXTS.push({
             tonicPc, quality, shape, degree, labelMode, tonic: tonicName(tonicPc, quality),
             chordType: CHORD_TYPES[n++ % CHORD_TYPES.length].suffix,
+            mode: MODES[degree].name,
           });
         }
       }
@@ -38,7 +40,7 @@ const onBoard = (p: FretPos) => p.string >= 0 && p.string < STRING_COUNT && p.fr
 /** 某课某步在指定状态下的画面；默认 G 大三、E 形、I 级、音名 */
 function view(lessonId: number, stepIndex: number, patch: Partial<StepContext> = {}) {
   const ctx: StepContext = {
-    tonicPc: 7, quality: 'major', shape: 'E', degree: 0, chordType: '', labelMode: 'name', tonic: 'G', ...patch,
+    tonicPc: 7, quality: 'major', shape: 'E', degree: 0, chordType: '', mode: 'dorian', labelMode: 'name', tonic: 'G', ...patch,
   };
   return LESSONS[lessonId].steps[stepIndex].view({ ...ctx, tonic: patch.tonic ?? tonicName(ctx.tonicPc, ctx.quality) });
 }
@@ -76,6 +78,7 @@ function checkQuestion(q: Question) {
       expect(q.explain[lang]).toContain(q.options[q.answer][lang]);
     }
     for (const v of q.progression ?? []) expect(v.frets).toHaveLength(STRING_COUNT);
+    expect((q.melody ?? []).every(onBoard)).toBe(true);
   }
 }
 
@@ -118,6 +121,7 @@ describe('所有课的通用检查', () => {
             if (v.caption) checkText(v.caption);
             expect((v.sequence ?? []).every(onBoard)).toBe(true);
             if (v.voicing) expect(v.voicing.frets).toHaveLength(STRING_COUNT);
+            for (const b of v.backing ?? []) expect(b.frets).toHaveLength(STRING_COUNT);
             for (const c of v.progression ?? []) {
               checkMarks(c.marks);
               expect(c.voicing.frets).toHaveLength(STRING_COUNT);

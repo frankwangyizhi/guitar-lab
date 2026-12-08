@@ -10,7 +10,7 @@ import { CAGED_SHAPES } from '../voicings/caged';
 import type { BoxScale } from '../voicings/scaleBoxes';
 import type { CagedShape } from '../voicings/types';
 import type { Text } from '../i18n/text';
-import { mustBox, posMark, triadInfo } from './helpers';
+import { ascendingUnique, mustBox, posMark, triadInfo } from './helpers';
 import type { Lesson, StepContext, StepView } from './types';
 
 const FULL: FretRange = [0, 15];
@@ -21,19 +21,6 @@ const SCALE_TEXT: Record<Quality, Text> = {
 };
 /** 大调音阶比大调五声多出来的 4 和 7，离主音 5 和 11 个半音 */
 const ADDED = [5, 11];
-
-/** 从低到高、去掉同音高的重复（G、B 弦交界处同一个音可能出现两次） */
-function ascending(ps: FretPos[]): FretPos[] {
-  const seen = new Set<number>();
-  return [...ps]
-    .sort((a, b) => noteAt(a).midi - noteAt(b).midi)
-    .filter((p) => {
-      const midi = noteAt(p).midi;
-      if (seen.has(midi)) return false;
-      seen.add(midi);
-      return true;
-    });
-}
 
 const span = (ps: FretPos[]): Text => {
   const frets = ps.map((p) => p.fret);
@@ -63,7 +50,7 @@ function boxView(ctx: StepContext, tonic: string, quality: Quality, scale: BoxSc
   });
   return {
     marks,
-    sequence: ascending(box.positions),
+    sequence: ascendingUnique(box.positions),
     fretRange: FULL,
     caption: { zh: `${shape} 形 · ${span(box.positions).zh}`, en: `${shape} shape · ${span(box.positions).en}` },
   };
@@ -133,7 +120,7 @@ export const lesson7: Lesson = {
         const notes = scaleNotes(ctx.tonic, scale);
         return {
           marks: noteSetMarks(notes, ctx.tonic, ctx.labelMode, FULL),
-          sequence: ascending(mustBox(ctx.tonic, scale, 'E').positions),
+          sequence: ascendingUnique(mustBox(ctx.tonic, scale, 'E').positions),
           fretRange: FULL,
           caption: {
             zh: `${prettyNote(ctx.tonic)} ${SCALE_TEXT[ctx.quality].zh}：${notes.map(prettyNote).join(' ')}`,

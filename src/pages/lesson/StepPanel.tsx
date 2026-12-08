@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { playNote, playProgression, playSequence, stop, strum } from '../../audio/engine';
+import { playNote, playOverChords, playProgression, playSequence, stop, strum } from '../../audio/engine';
 import { ChordStrip } from '../../components/ChordStrip/ChordStrip';
 import { Fretboard } from '../../components/Fretboard/Fretboard';
 import { LabelModeToggle } from '../../components/LabelModeToggle/LabelModeToggle';
@@ -9,10 +9,12 @@ import type { Control, ProgressionChord, Step, StepContext, StepState } from '..
 import { useLang } from '../../i18n/useLang';
 import { useProgress } from '../../store/useProgress';
 import { chordTypeOf } from '../../theory/chords';
+import type { FretPos } from '../../theory/fretboard';
 import { ROMANS } from '../../theory/keys';
+import { MODES, modeOf, modeTonic } from '../../theory/modes';
 import { prettyNote, tonicName, type Quality } from '../../theory/notes';
 import { CAGED_SHAPES } from '../../voicings/caged';
-import type { CagedShape } from '../../voicings/types';
+import type { CagedShape, Voicing } from '../../voicings/types';
 
 const PCS = Array.from({ length: 12 }, (_, i) => i);
 const DEGREE_OPTIONS: SegmentedOption<string>[] = ROMANS.major.map((r, i) => ({ value: String(i), text: r }));
@@ -56,6 +58,7 @@ export function StepPanel({ step, initial, onShare }: Props) {
   const chords = view.progression;
   const at = chords ? Math.min(current, chords.length - 1) : 0;
   const shown = chords ? chords[at] : view;
+  const backing = view.backing;
 
   const change = (patch: Partial<StepState>) => {
     const next = { ...state, ...patch };
@@ -79,15 +82,19 @@ export function StepPanel({ step, initial, onShare }: Props) {
     setAudioError(!ok);
     if (!ok) setPlaying(false);
   };
+  const playBacking = async (list: Voicing[], notes: FretPos[]) => {
+    setPlaying(true);
+    const ok = await playOverChords(list, notes, LESSON_BPM, () => setPlaying(false));
+    setAudioError(!ok);
+    if (!ok) setPlaying(false);
+  };
   const playView = () => {
-    if (chords) {
-      if (playing) {
-        stop();
-        setPlaying(false);
-      } else {
-        playChords(chords);
-      }
-    } else if (view.sequence) play(playSequence(view.sequence));
+    if ((chords || backing) && playing) {
+      stop();
+      setPlaying(false);
+    } else if (chords) playChords(chords);
+    else if (backing) playBacking(backing, view.sequence ?? []);
+    else if (view.sequence) play(playSequence(view.sequence));
     else if (view.voicing) play(strum(view.voicing));
   };
   const selectChord = (i: number) => {
@@ -101,17 +108,25 @@ export function StepPanel({ step, initial, onShare }: Props) {
       {controls.length > 0 && (
         <div className="toolbar">
           {has('play') && (
-            <button type="button" onClick={playView}>{chords && playing ? t('■ 停止', '■ Stop') : t('▶ 播放', '▶ Play')}</button>
+            <button type="button" onClick={playView}>{(chords || backing) && playing ? t('■ 停止', '■ Stop') : t('▶ 播放', '▶ Play')}</button>
           )}
           {has('key') && (
             <label>
               {t('根音', 'Root')}
               <select value={state.tonicPc} onChange={(e) => change({ tonicPc: Number(e.target.value) })}>
                 {PCS.map((pc) => (
-                  <option key={pc} value={pc}>{prettyNote(tonicName(pc, spelling))}</option>
+                  <option key={pc} value={pc}>{prettyNote(has('mode') ? modeTonic(pc, state.mode) : tonicName(pc, spelling))}</option>
                 ))}
               </select>
             </label>
+          )}
+          {has('mode') && (
+            <Segmented
+              label={t('调式', 'Mode')}
+              options={(step.modes ?? MODES.map((m) => m.name)).map((m) => ({ value: m, text: tr(modeOf(m).label) }))}
+              value={state.mode}
+              onChange={(mode) => change({ mode })}
+            />
           )}
           {has('chordType') && (
             <Segmented

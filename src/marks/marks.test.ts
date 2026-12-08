@@ -44,4 +44,8 @@ describe('noteSetMarks', () => {
     expect(ms.filter((m) => m.role === 'root').every((m) => m.label === '1')).toBe(true);
     expect(new Set(ms.map((m) => m.label))).toEqual(new Set(['1', '2', '3', '5', '6']));
   });
+  it('级数按拼法算：G Lydian 的 C♯ 是 ♯4，不是 ♭5', () => {
+    const ms = noteSetMarks(['G', 'A', 'B', 'C#', 'D', 'E', 'F#'], 'G', 'degree', [0, 4]);
+    expect(new Set(ms.map((m) => m.label))).toEqual(new Set(['1', '2', '3', '♯4', '5', '6', '7']));
+  });
 });

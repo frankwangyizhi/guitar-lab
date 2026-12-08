@@ -31,6 +31,8 @@ export type ChoiceQuestion = {
   board?: { marks: Mark[]; voicing?: Voicing; fretRange?: FretRange };
   /** 听辨题：「听一下」按拍子播放这串按法，不显示指板 */
   progression?: Voicing[];
+  /** 有值时「听一下」在 progression 的循环上弹这串音（调式听辨） */
+  melody?: FretPos[];
 };
 
 export type Question = FretboardQuestion | ChoiceQuestion;

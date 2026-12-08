@@ -1,3 +1,4 @@
+import { Interval } from 'tonal';
 import type { Mark, MarkRole } from '../components/Fretboard/Fretboard';
 import type { ChordInfo } from '../theory/chords';
 import { noteAt, positionsOf, type FretRange } from '../theory/fretboard';
@@ -59,7 +60,7 @@ export function noteSetMarks(notes: string[], tonic: string, mode: LabelMode, fr
   return notes.flatMap((name) => {
     const pc = pcOf(name);
     if (pc === null) return [];
-    const t: ToneInfo = { name, role: pc === tonicPc ? 'root' : 'other', degree: degreeLabel(pc, tonicPc) };
+    const t: ToneInfo = { name, role: pc === tonicPc ? 'root' : 'other', degree: intervalLabel(Interval.distance(tonic, name)) };
     return positionsOf(pc, fretRange).map((pos) => ({
       id: `${pos.string}-${pos.fret}`, pos, label: labelOf(t, mode), role: t.role,
     }));

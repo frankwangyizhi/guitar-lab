@@ -109,3 +109,16 @@ export function mustBox(tonic: string, scale: BoxScale, shape: CagedShape): Scal
   if (!box) throw new Error(`${tonic} ${scale} 的 ${shape} 形 box 放不进指板`);
   return box;
 }
+
+/** 从低到高、去掉同音高的重复（G、B 弦交界处同一个音可能出现两次） */
+export function ascendingUnique(ps: FretPos[]): FretPos[] {
+  const seen = new Set<number>();
+  return [...ps]
+    .sort((a, b) => noteAt(a).midi - noteAt(b).midi)
+    .filter((p) => {
+      const midi = noteAt(p).midi;
+      if (seen.has(midi)) return false;
+      seen.add(midi);
+      return true;
+    });
+}

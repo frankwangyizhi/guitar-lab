@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { playProgression, stop, strum } from '../audio/engine';
+import { playOverChords, playProgression, stop, strum } from '../audio/engine';
 import { Fretboard } from '../components/Fretboard/Fretboard';
 import type { ChoiceQuestion } from './types';
 import { useLang } from '../i18n/useLang';
@@ -26,7 +26,8 @@ export function ChoiceQuiz({ question: q, onAnswered }: Props) {
   };
   const hear = async () => {
     let ok = true;
-    if (listen) ok = await playProgression(listen, LISTEN_BPM, false, () => {});
+    if (listen && q.melody) ok = await playOverChords(listen, q.melody, LISTEN_BPM, () => {});
+    else if (listen) ok = await playProgression(listen, LISTEN_BPM, false, () => {});
     else if (voicing) ok = await strum(voicing);
     setAudioError(!ok);
   };
