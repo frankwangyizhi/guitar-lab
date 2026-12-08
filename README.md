@@ -17,11 +17,12 @@ An interactive guitar theory site: see chords, intervals and scales on the fretb
   5. Chords in a key
   6. Chord progressions
   7. Scale shapes
+  8. Modes
 
   Progress is saved in your browser.
 - **Tools**:
   - **Chord finder**: pick a root and a chord type, see shapes across the neck, hear it strummed.
-  - **Key finder**: the chords in a key, plus the full and pentatonic scales.
+  - **Key finder**: the scale and chords of any of the seven modes (Ionian to Locrian), plus the pentatonic scale for major and minor.
   - **Progressions**: build a progression from common patterns or the chords in a key, loop it, change key.
 - **中文 / English** switch at the top right; your choice is remembered.
 
