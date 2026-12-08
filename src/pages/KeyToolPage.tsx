@@ -7,19 +7,18 @@ import { Segmented, type SegmentedOption } from '../components/Segmented/Segment
 import { ToolTabs } from '../components/ToolTabs/ToolTabs';
 import { chordToneMarks, noteSetMarks, voicingMarks } from '../marks';
 import { chordInfo } from '../theory/chords';
-import { diatonicChords, type KeyMode } from '../theory/keys';
-import { pcOf, prettyNote, tonicName } from '../theory/notes';
+import { MODES, modeChords, modeNotes, modeOf, modeTonic, type ModeName } from '../theory/modes';
+import { pcOf, prettyNote } from '../theory/notes';
 import { scaleNotes, type ScaleType } from '../theory/scales';
+import type { Text } from '../i18n/text';
 import { useLang } from '../i18n/useLang';
 import { useProgress } from '../store/useProgress';
 import { searchVoicings } from '../voicings/search';
 
 const PCS = Array.from({ length: 12 }, (_, i) => i);
 type ScaleView = 'full' | 'pentatonic';
-const SCALE_TYPE: Record<KeyMode, Record<ScaleView, ScaleType>> = {
-  major: { full: 'major', pentatonic: 'major pentatonic' },
-  minor: { full: 'minor', pentatonic: 'minor pentatonic' },
-};
+/** 只有大调、自然小调有五声音阶 */
+const PENTATONIC: Partial<Record<ModeName, ScaleType>> = { ionian: 'major pentatonic', aeolian: 'minor pentatonic' };
 
 /** 和弦的「最低把位按法」：查和弦结果的第一个（开放把位优先） */
 const lowestVoicing = (symbol: string) => searchVoicings(symbol)[0];
@@ -27,28 +26,31 @@ const lowestVoicing = (symbol: string) => searchVoicings(symbol)[0];
 export function KeyToolPage() {
   const { progress } = useProgress();
   const mode = progress.settings.labelMode;
-  const { t } = useLang();
-  const modeOptions: SegmentedOption<KeyMode>[] = [
-    { value: 'major', text: t('大调', 'major') },
-    { value: 'minor', text: t('小调', 'minor') },
-  ];
+  const { t, tr } = useLang();
+  const modeOptions: SegmentedOption<ModeName>[] = MODES.map((m) => ({ value: m.name, text: tr(m.label) }));
   const scaleOptions: SegmentedOption<ScaleView>[] = [
     { value: 'full', text: t('七声音阶', 'Full scale') },
     { value: 'pentatonic', text: t('五声音阶', 'Pentatonic') },
   ];
   const [tonicPc, setTonicPc] = useState(() => pcOf(progress.settings.lastKey) ?? 7);
-  const [keyMode, setKeyMode] = useState<KeyMode>('major');
+  const [modeName, setModeName] = useState<ModeName>('ionian');
   const [scaleView, setScaleView] = useState<ScaleView>('full');
   const [selected, setSelected] = useState<number | null>(null);
   const [audioError, setAudioError] = useState(false);
 
-  const tonic = tonicName(tonicPc, keyMode);
-  const chords = useMemo(() => diatonicChords(tonic, keyMode), [tonic, keyMode]);
+  const tonic = modeTonic(tonicPc, modeName);
+  const chords = useMemo(() => modeChords(tonic, modeName), [tonic, modeName]);
   const chord = selected === null ? null : chords[selected];
   const info = chord ? chordInfo(chord.symbol) : null;
   const voicing = useMemo(() => (chord ? lowestVoicing(chord.symbol) : undefined), [chord]);
-  const scale = SCALE_TYPE[keyMode][scaleView];
-  const notes = scaleNotes(tonic, scale);
+  const penta = scaleView === 'pentatonic' ? PENTATONIC[modeName] : undefined;
+  const notes = penta ? scaleNotes(tonic, penta) : modeNotes(tonic, modeName);
+  const scaleText: Text = penta
+    ? {
+        zh: `${prettyNote(tonic)} ${modeName === 'ionian' ? '大调' : '小调'}五声音阶`,
+        en: `${prettyNote(tonic)} ${modeName === 'ionian' ? 'major' : 'minor'} pentatonic scale`,
+      }
+    : { zh: `${prettyNote(tonic)} ${modeOf(modeName).label.zh}`, en: `${prettyNote(tonic)} ${modeOf(modeName).label.en}` };
 
   const play = async (ok: Promise<boolean>) => setAudioError(!(await ok));
   const choose = (i: number) => {
@@ -79,28 +81,30 @@ export function KeyToolPage() {
             }}
           >
             {PCS.map((pc) => (
-              <option key={pc} value={pc}>{prettyNote(tonicName(pc, keyMode))}</option>
+              <option key={pc} value={pc}>{prettyNote(modeTonic(pc, modeName))}</option>
             ))}
           </select>
         </label>
         <Segmented
-          label={t('大调或小调', 'Major or minor')}
+          label={t('调式', 'Mode')}
           options={modeOptions}
-          value={keyMode}
+          value={modeName}
           onChange={(m) => {
-            setKeyMode(m);
+            setModeName(m);
             setSelected(null);
           }}
         />
-        <Segmented
-          label={t('七声或五声音阶', 'Full or pentatonic scale')}
-          options={scaleOptions}
-          value={scaleView}
-          onChange={(s) => {
-            setScaleView(s);
-            setSelected(null);
-          }}
-        />
+        {PENTATONIC[modeName] && (
+          <Segmented
+            label={t('七声或五声音阶', 'Full or pentatonic scale')}
+            options={scaleOptions}
+            value={scaleView}
+            onChange={(s) => {
+              setScaleView(s);
+              setSelected(null);
+            }}
+          />
+        )}
         <LabelModeToggle />
       </div>
 
@@ -117,8 +121,8 @@ export function KeyToolPage() {
               `${chord.roman} ${prettyNote(chord.symbol)} = ${info.notes.map(prettyNote).join(' ')}. Tap it again to go back to the scale.`,
             )
           : t(
-              `${prettyNote(tonic)} ${keyMode === 'major' ? '大调' : '小调'}${scaleView === 'pentatonic' ? '五声' : ''}音阶：${notes.map(prettyNote).join(' ')}。点上面的和弦看按法、听声音。`,
-              `${prettyNote(tonic)} ${keyMode}${scaleView === 'pentatonic' ? ' pentatonic' : ''} scale: ${notes.map(prettyNote).join(' ')}. Tap a chord above to see its shape and hear it.`,
+              `${scaleText.zh}：${notes.map(prettyNote).join(' ')}。点上面的和弦看按法、听声音。`,
+              `${scaleText.en}: ${notes.map(prettyNote).join(' ')}. Tap a chord above to see its shape and hear it.`,
             )}
       </p>
       <div className="card">
